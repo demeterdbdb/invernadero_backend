@@ -189,7 +189,6 @@ html{scroll-behavior:smooth}
     <li><a href="#alertas"><span class="n">13</span>Alertas</a></li>
     <li><a href="#cultivos"><span class="n">14</span>Cultivos y umbrales</a></li>
     <li><a href="#errores"><span class="n">15</span>Errores</a></li>
-    <li><a href="#observaciones"><span class="n">16</span>Observaciones técnicas</a></li>
   </ol>
 </nav>
 
@@ -291,7 +290,7 @@ html{scroll-behavior:smooth}
       <tr><th>URL base</th><td><code>http://localhost:3000</code> en desarrollo; la URL pública del servicio <code>invernadero-backend</code> en Render en producción. En los ejemplos se escribe <code>{BASE_URL}</code>.</td></tr>
       <tr><th>Cuerpo</th><td>JSON con cabecera <code>Content-Type: application/json</code>.</td></tr>
       <tr><th>Fechas</th><td>ISO 8601 en UTC (<code>2026-11-27T14:30:00.000Z</code>). En el histórico, una fecha sola (<code>2026-11-27</code>) se interpreta como día completo en <code>APP_TIMEZONE</code>.</td></tr>
-      <tr><th>Nombres de campos</th><td>Mayoritariamente <code>snake_case</code>. El módulo de alertas responde en <code>camelCase</code> (<code>fechaHora</code>, <code>siguienteCursor</code>).</td></tr>
+      <tr><th>Nombres de campos</th><td>Mayoritariamente <code>snake_case</code>. Alertas, cultivos y <code>/auth/me</code> responden en <code>camelCase</code> (<code>fechaHora</code>, <code>siguienteCursor</code>, <code>creadoPor</code>, <code>usuarioAutenticado</code>).</td></tr>
       <tr><th>Identificadores</th><td>Los ids <code>bigint</code> (lecturas, comandos, alertas) se devuelven como <em>string</em> en alertas y comandos, y como número en el histórico.</td></tr>
       <tr><th>Borrado</th><td>Todos los borrados son lógicos: se marca <code>eliminado = true</code> y el registro deja de aparecer en consultas.</td></tr>
       <tr><th>Auditoría</th><td>Cada tabla registra <code>creado_por</code>, <code>creado_en</code>, <code>editado_por</code>, <code>editado_en</code> y <code>eliminado</code>.</td></tr>
@@ -334,7 +333,7 @@ html{scroll-behavior:smooth}
   <div class="tbl"><table>
     <thead><tr><th>Mecanismo</th><th>Cabecera</th><th>Quién lo usa</th><th>Detalle</th></tr></thead>
     <tbody>
-      <tr><td><span class="acc">JWT</span></td><td><code>Authorization: Bearer &lt;token&gt;</code></td><td>Aplicación web</td><td>Emitido por <code>POST /auth/login</code>. Firma HS256 con <code>JWT_SECRET</code>, vigencia de <strong>2 horas</strong>. Payload: <code>sub</code>, <code>correo</code>, <code>rol</code>.</td></tr>
+      <tr><td><span class="acc">JWT</span></td><td><code>Authorization: Bearer &lt;token&gt;</code></td><td>Aplicación web</td><td>Emitido por <code>POST /auth/login</code>. Firma HS256 con <code>JWT_SECRET</code>, vigencia de <strong>2 horas</strong>. Payload: <code>sub</code>, <code>correo</code>, <code>rol</code>. En cada petición se comprueba el usuario en la BD: si se desactiva o elimina, su token deja de funcionar al instante, y un cambio de rol se aplica sin volver a iniciar sesión. Solo en <code>/alertas/stream</code> se acepta también como <code>?token=</code>.</td></tr>
       <tr><td><span class="acc key">API key</span></td><td><code>x-api-key: &lt;64 hex&gt;</code></td><td>ESP32</td><td>Se genera al crear el dispositivo y se muestra una sola vez. Se guarda como hash SHA-256 y se compara en tiempo constante. El dispositivo debe estar <code>activo</code>.</td></tr>
       <tr><td><span class="acc pub">Público</span></td><td>—</td><td>Cualquiera</td><td>Rutas con <code>@Public()</code>: <code>/health</code>, <code>/auth/login</code>, <code>/auth/registro</code> y las tres rutas del ESP32 (que validan su api key).</td></tr>
     </tbody>
@@ -344,9 +343,9 @@ html{scroll-behavior:smooth}
   <div class="tbl"><table>
     <thead><tr><th>Rol</th><th>Valor</th><th>Permisos adicionales</th></tr></thead>
     <tbody>
-      <tr><td>Administrador</td><td><code>admin</code></td><td>Todo lo del operador, más crear, editar y eliminar usuarios (y asignarles rol), eliminar cultivos y eliminar alertas.</td></tr>
-      <tr><td>Operador</td><td><code>operador</code></td><td>Listar usuarios, crear y editar cultivos y umbrales, asignar cultivos, atender alertas.</td></tr>
-      <tr><td>Visor</td><td><code>visor</code></td><td>Rol por defecto y único rol posible en el autorregistro. Acceso a las rutas autenticadas sin <code>@Roles()</code>; solo puede consultar su propio usuario.</td></tr>
+      <tr><td>Administrador</td><td><code>admin</code></td><td>Todo lo del operador, más crear, editar y eliminar usuarios (y asignarles rol), eliminar dispositivos, eliminar cultivos y eliminar alertas.</td></tr>
+      <tr><td>Operador</td><td><code>operador</code></td><td>Listar usuarios, registrar y editar dispositivos, encender y apagar el riego, crear y editar cultivos y umbrales, asignar cultivos, atender alertas.</td></tr>
+      <tr><td>Visor</td><td><code>visor</code></td><td>Rol por defecto y único rol posible en el autorregistro. Solo consulta: lecturas, histórico, estado del riego, alertas, cultivos, dispositivos y su propio usuario.</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -426,11 +425,11 @@ html{scroll-behavior:smooth}
       <tr><td><span class="m get">GET</span></td><td><code>/usuarios/:id</code></td><td><span class="acc">JWT</span></td><td>Obtener usuario (visor: solo el propio)</td></tr>
       <tr><td><span class="m patch">PATCH</span></td><td><code>/usuarios/:id</code></td><td><span class="acc">admin</span></td><td>Actualizar usuario</td></tr>
       <tr><td><span class="m delete">DELETE</span></td><td><code>/usuarios/:id</code></td><td><span class="acc">admin</span></td><td>Eliminar usuario</td></tr>
-      <tr><td><span class="m post">POST</span></td><td><code>/dispositivos</code></td><td><span class="acc">JWT</span></td><td>Registrar ESP32 y emitir api key</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/dispositivos</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Registrar ESP32 y emitir api key</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/dispositivos</code></td><td><span class="acc">JWT</span></td><td>Listar dispositivos</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">JWT</span></td><td>Obtener dispositivo</td></tr>
-      <tr><td><span class="m patch">PATCH</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">JWT</span></td><td>Actualizar dispositivo</td></tr>
-      <tr><td><span class="m delete">DELETE</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">JWT</span></td><td>Eliminar dispositivo</td></tr>
+      <tr><td><span class="m patch">PATCH</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Actualizar dispositivo</td></tr>
+      <tr><td><span class="m delete">DELETE</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">admin</span></td><td>Eliminar dispositivo</td></tr>
       <tr><td><span class="m patch">PATCH</span></td><td><code>/dispositivos/:id/cultivo</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Asignar cultivo a la zona del dispositivo</td></tr>
       <tr><td><span class="m post">POST</span></td><td><code>/mediciones</code></td><td><span class="acc key">x-api-key</span></td><td>ESP32 envía lecturas</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/mediciones/actual</code></td><td><span class="acc">JWT</span></td><td>Última lectura de cada sensor</td></tr>
@@ -438,8 +437,8 @@ html{scroll-behavior:smooth}
       <tr><td><span class="m get">GET</span></td><td><code>/mediciones/grafica</code></td><td><span class="acc">JWT</span></td><td>Serie agregada para gráfica</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/mediciones/resumen</code></td><td><span class="acc">JWT</span></td><td>Promedio, máximo y mínimo por periodo</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/mediciones/:id</code></td><td><span class="acc">JWT</span></td><td>Una medición</td></tr>
-      <tr><td><span class="m post">POST</span></td><td><code>/riego/encender</code></td><td><span class="acc">JWT</span></td><td>Ordenar encendido de bomba</td></tr>
-      <tr><td><span class="m post">POST</span></td><td><code>/riego/apagar</code></td><td><span class="acc">JWT</span></td><td>Ordenar apagado de bomba</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/riego/encender</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Ordenar encendido de bomba</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/riego/apagar</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Ordenar apagado de bomba</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/riego/estado</code></td><td><span class="acc">JWT</span></td><td>Estado de la bomba de un dispositivo</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/riego/historial</code></td><td><span class="acc">JWT</span></td><td>Historial de comandos</td></tr>
       <tr><td><span class="m get">GET</span></td><td><code>/dispositivos/:id/comandos/pendiente</code></td><td><span class="acc key">x-api-key</span></td><td>ESP32 recoge su siguiente comando</td></tr>
@@ -675,7 +674,7 @@ html{scroll-behavior:smooth}
 }</pre>
 
   <article class="ep">
-    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/dispositivos</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/dispositivos</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
     <div class="ep-body">
       <p>Registra un ESP32 y genera su api key (32 bytes aleatorios en hexadecimal). La clave se devuelve <strong>una sola vez</strong>; en la BD solo queda su hash SHA-256. Si existe un dispositivo eliminado con la misma MAC, se reactiva con una clave nueva.</p>
       <h4>Cuerpo</h4>
@@ -733,7 +732,7 @@ html{scroll-behavior:smooth}
   </article>
 
   <article class="ep">
-    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/dispositivos/:id</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/dispositivos/:id</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
     <div class="ep-body">
       <p>Actualización parcial con los mismos campos y validaciones que la creación. No regenera la api key. Devuelve el objeto Dispositivo actualizado; <code>409</code> si la nueva MAC ya está registrada.</p>
 <pre class="json">{ "intervalo_seg": 120, "estado": "mantenimiento" }</pre>
@@ -741,7 +740,7 @@ html{scroll-behavior:smooth}
   </article>
 
   <article class="ep">
-    <div class="ep-head"><span class="m delete">DELETE</span><span class="ep-path">/dispositivos/:id</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-head"><span class="m delete">DELETE</span><span class="ep-path">/dispositivos/:id</span><span class="ep-access"><span class="acc">admin</span></span></div>
     <div class="ep-body"><p>Borrado lógico: marca el dispositivo como eliminado e <code>inactivo</code>, con lo que su api key deja de funcionar. Responde <code>204 No Content</code> sin cuerpo.</p></div>
   </article>
 
@@ -995,7 +994,7 @@ html{scroll-behavior:smooth}
 }</pre>
 
   <article class="ep">
-    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/riego/encender</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/riego/encender</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
     <div class="ep-body">
       <p>Encola un comando de encendido. <code>duracion_seg</code> (1–3600) es opcional e indica al ESP32 cuánto tiempo regar.</p>
       <div class="pair">
@@ -1012,7 +1011,7 @@ html{scroll-behavior:smooth}
   </article>
 
   <article class="ep">
-    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/riego/apagar</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/riego/apagar</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
     <div class="ep-body">
       <p>Encola un comando de apagado y, en la misma transacción, marca como <code>fallido</code> los comandos de encendido que el ESP32 aún no recogió. Enviar <code>duracion_seg</code> aquí responde <code>400</code>.</p>
 <pre class="json">{ "dispositivo_id": 3 }</pre>
@@ -1175,7 +1174,7 @@ data: {"alertaId":"540"}
 
 event: ping
 data: {}</pre>
-      <div class="note"><strong>Cliente web.</strong> El <code>EventSource</code> nativo del navegador no permite enviar la cabecera <code>Authorization</code>. Para consumir este canal hay que usar <code>fetch</code> con lectura del cuerpo en streaming o una librería que admita cabeceras.</div>
+      <div class="note"><strong>Cliente web.</strong> Como <code>EventSource</code> no puede enviar cabeceras, esta ruta acepta el token en la URL: <code>new EventSource(BASE_URL + "/alertas/stream?token=" + token)</code>. Ninguna otra ruta acepta el token por query. Si el token expira, la conexión responde <code>401</code> y hay que reabrirla con un token nuevo.</div>
       <div class="note"><strong>Escalado.</strong> El bus de eventos vive en memoria del proceso. Con más de una instancia del backend, cada cliente solo recibe los eventos de su instancia.</div>
     </div>
   </article>
@@ -1340,7 +1339,7 @@ data: {}</pre>
       <tr><td><code>200</code> / <code>201</code></td><td>Éxito. Los <code>POST</code> devuelven 201, salvo <code>POST /alertas/atender</code> (200).</td></tr>
       <tr><td><code>204</code></td><td>Eliminación correcta, sin cuerpo.</td></tr>
       <tr><td><code>400</code></td><td>Validación de DTO, regla de negocio o id con formato inválido.</td></tr>
-      <tr><td><code>401</code></td><td>Token ausente, inválido o expirado; api key inválida; credenciales incorrectas.</td></tr>
+      <tr><td><code>401</code></td><td>Token ausente, inválido o expirado; usuario desactivado o eliminado; api key inválida; credenciales incorrectas.</td></tr>
       <tr><td><code>403</code></td><td>Rol sin permiso, o dispositivo no activo.</td></tr>
       <tr><td><code>404</code></td><td>Recurso inexistente o eliminado.</td></tr>
       <tr><td><code>409</code></td><td>Conflicto de unicidad (MAC, nombre de cultivo) o de concurrencia.</td></tr>
@@ -1349,40 +1348,10 @@ data: {}</pre>
   </table></div>
 </section>
 
-<!-- 16 OBSERVACIONES -->
-<section class="doc" id="observaciones">
-  <h2 class="sec"><span class="num">16</span>Observaciones técnicas</h2>
-  <p class="lead">Hallazgos de la revisión del código. Los de autenticación y usuarios ya están corregidos; los demás quedan pendientes.</p>
-  <h3>Corregidos</h3>
-  <div class="tbl"><table>
-    <thead><tr><th>Módulo</th><th>Hallazgo</th><th>Corrección</th></tr></thead>
-    <tbody>
-      <tr><td>auth</td><td>El registro público permitía elegir <code>rol: "admin"</code>.</td><td>El registro crea siempre usuarios <code>visor</code>.</td></tr>
-      <tr><td>usuarios</td><td><code>POST /usuarios</code> guardaba la contraseña sin cifrar, sin validar duplicados y sin restricción de rol.</td><td>Solo administradores; contraseña cifrada con bcrypt; correo duplicado responde <code>409</code>.</td></tr>
-      <tr><td>usuarios</td><td>Las respuestas incluían <code>password_hash</code>.</td><td>La columna se excluye de todas las consultas (<code>select: false</code>) y de las respuestas.</td></tr>
-      <tr><td>usuarios</td><td>Dos <code>PATCH /usuarios/:id</code>; la eliminación era inalcanzable.</td><td>Nueva ruta <code>DELETE /usuarios/:id</code> con borrado lógico.</td></tr>
-      <tr><td>auth, usuarios</td><td>Usuarios eliminados o inactivos podían iniciar sesión y aparecían en los listados.</td><td>El login los rechaza y las consultas los excluyen.</td></tr>
-      <tr><td>usuarios</td><td>DTOs sin validación; el cliente podía fijar <code>editado_por</code> / <code>editado_en</code>.</td><td>DTOs con <code>class-validator</code>; la auditoría la asigna el servidor. Al editar la contraseña se cifra.</td></tr>
-      <tr><td>usuarios</td><td>Cualquier usuario podía consultar a cualquier otro.</td><td>Un <code>visor</code> solo consulta su propio usuario.</td></tr>
-      <tr><td>auth</td><td>Mensaje del guard de roles siempre decía «administrador»; errata «El orreo».</td><td>Mensajes corregidos.</td></tr>
-    </tbody>
-  </table></div>
-  <h3>Pendientes</h3>
-  <div class="tbl"><table>
-    <thead><tr><th>Prioridad</th><th>Módulo</th><th>Observación</th></tr></thead>
-    <tbody>
-      <tr><td>Media</td><td>dispositivos, riego</td><td>No declaran <code>@Roles()</code>: un usuario <code>visor</code> puede crear o eliminar dispositivos y operar la bomba.</td></tr>
-      <tr><td>Media</td><td>auth</td><td>Un token emitido sigue siendo válido hasta su expiración (2 h) aunque el usuario se desactive o elimine después.</td></tr>
-      <tr><td>Baja</td><td>alertas</td><td><code>/alertas/stream</code> exige JWT por cabecera, incompatible con <code>EventSource</code> nativo.</td></tr>
-      <tr><td>Baja</td><td>general</td><td>Mezcla de <code>snake_case</code> y <code>camelCase</code> entre módulos.</td></tr>
-    </tbody>
-  </table></div>
-</section>
-
 </main>
 </div></div>
 
-<footer class="wrap"><div class="inner footer">Documentación generada a partir del código fuente del repositorio <code>invernadero_backend</code> (rama <code>main</code>, a partir del commit 9e47ffd con las correcciones de seguridad de autenticación y usuarios) · 27 de noviembre de 2026.</div></footer>
+<footer class="wrap"><div class="inner footer">Documentación generada a partir del código fuente del repositorio <code>invernadero_backend</code> (rama <code>main</code>, a partir del commit 9e47ffd con las correcciones de seguridad y roles) · 27 de noviembre de 2026.</div></footer>
 
 <script>
 // Resaltado sencillo de JSON en los bloques marcados como .json

@@ -57,6 +57,11 @@ export class UsuariosService {
     return usuario;
   }
 
+  /** Usuario que puede usar el sistema (ni eliminado ni inactivo), o null. Lo usa JwtStrategy. */
+  findActivo(id: number) {
+    return this.usuarioRepository.findOneBy({ id, eliminado: false, activo: true });
+  }
+
   /** Solo para el login: incluye password_hash y excluye usuarios eliminados. */
   findParaLogin(correo: string) {
     return this.usuarioRepository
