@@ -14,7 +14,8 @@ export class Usuario {
     nombre: string;
     @Column({type:'varchar', length: 120})
     correo: string;
-    @Column({type:'varchar', length: 255})
+    // select:false: nunca sale en las consultas normales; el login lo pide explícitamente.
+    @Column({type:'varchar', length: 255, select: false})
     password_hash: string;
     // enumName debe coincidir con el tipo enum que ya existe en Supabase.
     @Column({type:'enum', enum: RolEnum, enumName: 'rol_usuario', default: RolEnum.VISOR})

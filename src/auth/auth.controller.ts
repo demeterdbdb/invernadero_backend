@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Req } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
-import  {CreateUsuarioDto, LoginDto}  from '../usuarios/dto/create-usuario.dto.js';
+import { LoginDto, RegistroDto } from '../usuarios/dto/create-usuario.dto.js';
 import { Public } from './decorators/public.decorator.js';
 
 @Controller('auth')
@@ -13,8 +13,8 @@ export class AuthController {
 
   @Public()
   @Post('registro')
-  registro(@Body() createUsuarioDto: CreateUsuarioDto) {
-    return this.authService.registro(createUsuarioDto);
+  registro(@Body() dto: RegistroDto) {
+    return this.authService.registro(dto);
   }
 
   @Public()
