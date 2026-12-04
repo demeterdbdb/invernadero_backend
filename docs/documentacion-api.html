@@ -1,0 +1,1367 @@
+<title>API Invernadero · Documentación técnica</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: banda azul institucional + índice lateral fijo + columna de lectura con fichas de endpoint */
+:root{
+  --bg:#ffffff; --paper:#f4f7fc; --line:#d6e0ef; --fg:#14213d; --muted:#53627f;
+  --navy:#0b2a5b; --blue:#1d5fd1; --blue-soft:#e6eefb; --blue-ink:#0e3f94;
+  --code-bg:#f1f5fb; --code-key:#0e3f94; --code-str:#1b6f8a; --code-num:#6b3fb8; --code-lit:#9a3a12;
+  --warn-bg:#fff6e5; --warn-line:#e3b04b; --warn-fg:#6b4a05;
+  --get:#1d5fd1; --post:#0b2a5b; --patch:#3a7bd5; --put:#2667a8; --delete:#8a1f3d;
+  --band:#0b2a5b; --band-fg:#ffffff; --band-muted:#b9cbea;
+  --f-display:"IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a1528; --paper:#0f1d36; --line:#223a63; --fg:#e6edf9; --muted:#9db0d1;
+  --navy:#9cc0ff; --blue:#6ea2ff; --blue-soft:#13284d; --blue-ink:#a9c8ff;
+  --code-bg:#0c1930; --code-key:#8fb8ff; --code-str:#7fd0e6; --code-num:#c4a8ff; --code-lit:#ffb38a;
+  --warn-bg:#2b2312; --warn-line:#a37c2c; --warn-fg:#f1d79c;
+  --get:#4d8bff; --post:#2a4f8f; --patch:#5d93e6; --put:#3f7fc4; --delete:#b94a68;
+  --band:#081a3a; --band-fg:#ffffff; --band-muted:#9db4dc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a1528; --paper:#0f1d36; --line:#223a63; --fg:#e6edf9; --muted:#9db0d1;
+  --navy:#9cc0ff; --blue:#6ea2ff; --blue-soft:#13284d; --blue-ink:#a9c8ff;
+  --code-bg:#0c1930; --code-key:#8fb8ff; --code-str:#7fd0e6; --code-num:#c4a8ff; --code-lit:#ffb38a;
+  --warn-bg:#2b2312; --warn-line:#a37c2c; --warn-fg:#f1d79c;
+  --get:#4d8bff; --post:#2a4f8f; --patch:#5d93e6; --put:#3f7fc4; --delete:#b94a68;
+  --band:#081a3a; --band-fg:#ffffff; --band-muted:#9db4dc; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1200px;margin:0 auto}
+
+/* Portada */
+.hero{background:var(--band);color:var(--band-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem);padding-bottom:2.5rem;border-bottom:4px solid var(--blue)}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--band-muted);font-weight:600}
+.hero h1{font-family:var(--f-display);font-weight:600;font-size:clamp(28px,4.4vw,44px);line-height:1.15;margin:.4rem 0 .6rem;text-wrap:balance}
+.hero p{max-width:68ch;color:var(--band-muted);margin:0}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.18);margin-top:2rem;max-width:960px}
+.meta div{background:var(--band);padding:.7rem .9rem}
+.meta dt{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--band-muted)}
+.meta dd{margin:0;font-weight:600;font-size:14px;font-family:var(--f-mono)}
+
+/* Estructura */
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:3rem;padding-block:2.5rem 4rem}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 1rem);align-self:start;max-height:calc(100vh - 2rem);overflow:auto;font-size:13.5px}
+nav.toc h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 .6rem}
+nav.toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+nav.toc a{display:block;padding:.28rem 0 .28rem .9rem;color:var(--fg);text-decoration:none;margin-left:-2px;border-left:2px solid transparent}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--blue);border-left-color:var(--blue)}
+nav.toc .n{color:var(--muted);font-family:var(--f-mono);font-size:12px;margin-right:.4rem}
+main{min-width:0}
+section.doc{padding-bottom:2.5rem;margin-bottom:2.5rem;border-bottom:1px solid var(--line)}
+section.doc:last-child{border-bottom:0}
+h2.sec{font-family:var(--f-display);font-weight:600;font-size:27px;color:var(--navy);margin:0 0 .3rem;text-wrap:balance;display:flex;gap:.6rem;align-items:baseline}
+h2.sec .num{font-family:var(--f-mono);font-size:15px;color:var(--blue);font-weight:500}
+.lead{color:var(--muted);max-width:72ch;margin:0 0 1.4rem}
+h3{font-size:17px;color:var(--navy);margin:1.8rem 0 .6rem}
+p{max-width:75ch}
+a{color:var(--blue)}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);border:1px solid var(--line);padding:0 .3em;border-radius:3px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* Tablas */
+.tbl{overflow-x:auto;border:1px solid var(--line);margin:.8rem 0 1.2rem}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{background:var(--blue-soft);color:var(--blue-ink);text-align:left;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:.55rem .8rem;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:.55rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.num-col{font-variant-numeric:tabular-nums}
+
+/* Métodos y acceso */
+.m{display:inline-block;min-width:58px;text-align:center;font-family:var(--f-mono);font-weight:600;font-size:11.5px;letter-spacing:.04em;color:#fff;padding:.18rem .45rem;border-radius:3px}
+.m.get{background:var(--get)} .m.post{background:var(--post)} .m.patch{background:var(--patch)} .m.put{background:var(--put)} .m.delete{background:var(--delete)}
+.acc{display:inline-block;font-size:11.5px;font-weight:600;padding:.1rem .5rem;border-radius:999px;border:1px solid var(--line);color:var(--blue-ink);background:var(--blue-soft);white-space:nowrap;margin:0 .2rem .2rem 0}
+.acc.pub{background:transparent;color:var(--muted)}
+.acc.key{background:transparent;border-style:dashed;color:var(--fg)}
+
+/* Ficha de endpoint */
+.ep{border:1px solid var(--line);margin:1.4rem 0;background:var(--bg)}
+.ep-head{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.8rem 1rem;background:var(--paper);border-bottom:1px solid var(--line)}
+.ep-path{font-family:var(--f-mono);font-weight:500;font-size:15px;color:var(--fg);word-break:break-all}
+.ep-access{margin-left:auto;display:flex;flex-wrap:wrap}
+.ep-body{padding:1rem 1.1rem 1.1rem;display:grid;gap:.4rem}
+.ep-body > p{margin:0 0 .4rem}
+.ep h4{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:.8rem 0 .3rem;font-weight:600}
+.ep .tbl{margin:.2rem 0 .4rem}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
+.pair > div{min-width:0}
+
+pre{font-family:var(--f-mono);font-size:12.8px;line-height:1.55;background:var(--code-bg);border:1px solid var(--line);border-left:3px solid var(--blue);padding:.8rem 1rem;margin:0;overflow-x:auto;color:var(--fg)}
+.status{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--blue-ink);margin-bottom:.25rem;display:block}
+.k{color:var(--code-key)} .s{color:var(--code-str)} .n2{color:var(--code-num)} .l{color:var(--code-lit)}
+
+.note{border:1px solid var(--line);border-left:3px solid var(--blue);background:var(--blue-soft);padding:.7rem 1rem;margin:1rem 0;font-size:14px}
+.note strong{color:var(--blue-ink)}
+.warn{border:1px solid var(--warn-line);border-left:3px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-fg);padding:.7rem 1rem;font-size:14px;margin:.6rem 0}
+
+/* Diagramas */
+figure{margin:1.2rem 0 1.6rem;border:1px solid var(--line);background:var(--paper);padding:1rem}
+figure .scroll{overflow-x:auto}
+figure svg{display:block;width:100%;height:auto;min-width:640px;color:var(--fg);font-family:var(--f-body)}
+figcaption{font-size:13px;color:var(--muted);margin-top:.7rem;max-width:80ch}
+figcaption b{color:var(--navy)}
+.d-box{fill:var(--bg);stroke:var(--blue);stroke-width:1.4}
+.d-box2{fill:var(--blue-soft);stroke:var(--blue);stroke-width:1.2}
+.d-dark{fill:var(--band);stroke:var(--band)}
+.d-dark-t{fill:#ffffff}
+.d-line{stroke:var(--blue);stroke-width:1.5;fill:none}
+.d-dash{stroke:var(--blue);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+.d-life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+.d-t{fill:var(--fg);font-size:13px}
+.d-tb{fill:var(--fg);font-size:13px;font-weight:600}
+.d-ts{fill:var(--muted);font-size:11px}
+.d-tm{fill:var(--blue-ink);font-size:11px;font-family:var(--f-mono)}
+.d-err{fill:var(--delete);font-size:11px;font-family:var(--f-mono);font-weight:600}
+.d-arrow{fill:var(--blue)}
+.d-act{fill:var(--blue-soft);stroke:var(--blue);stroke-width:1}
+
+.footer{color:var(--muted);font-size:13px;padding-block:1.5rem 2.5rem;border-top:1px solid var(--line)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:1.5rem}
+  nav.toc{position:static;max-height:none;border:1px solid var(--line);padding:1rem;background:var(--paper)}
+  nav.toc ol{columns:2;column-gap:1rem}
+  .ep-access{margin-left:0}
+}
+@media (max-width:480px){nav.toc ol{columns:1}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+@page{size:A4;margin:16mm 14mm 16mm 14mm}
+@media print{
+  :root{color-scheme:light}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:10.5pt;line-height:1.5}
+  .hero{margin-top:0;padding-top:1.6rem;padding-bottom:1.6rem}
+  .layout{display:block;padding-block:1rem 0}
+  nav.toc{position:static;max-height:none;overflow:visible;margin-top:1.2rem;padding:1rem 1.2rem;border:1px solid var(--line);background:var(--paper);font-size:11pt}
+  nav.toc ol{columns:2;column-gap:2rem}
+  section.doc{break-before:page;border-bottom:0;margin-bottom:0;padding-bottom:0}
+  h2.sec,h3,h4,.ep-head{break-after:avoid}
+  .ep-head,figure,tr,.note,.warn{break-inside:avoid}
+  .ep{break-inside:auto}
+  figure svg{min-width:0}
+  figure .scroll,.tbl{overflow:visible}
+  pre{white-space:pre-wrap;word-break:break-word;font-size:8.6pt}
+  .pair{grid-template-columns:1fr 1fr}
+  a{text-decoration:none}
+}
+</style>
+
+<header class="hero">
+  <div class="wrap"><div class="inner">
+    <div class="eyebrow">Documentación técnica · Backend</div>
+    <h1>API REST del Sistema de Monitoreo de Invernadero</h1>
+    <p>Referencia de los 42 endpoints del backend NestJS: autenticación, usuarios, dispositivos ESP32, mediciones, histórico, riego, alertas y cultivos. Incluye arquitectura, flujos, modelo de datos, contratos de petición y respuestas JSON.</p>
+    <dl class="meta">
+      <div><dt>Versión</dt><dd>0.0.1</dd></div>
+      <div><dt>Fecha</dt><dd>27-nov-2026</dd></div>
+      <div><dt>Framework</dt><dd>NestJS 12 · TypeORM</dd></div>
+      <div><dt>Base de datos</dt><dd>PostgreSQL (Supabase)</dd></div>
+      <div><dt>Despliegue</dt><dd>Render · Node 24</dd></div>
+      <div><dt>Formato</dt><dd>application/json</dd></div>
+    </dl>
+  </div></div>
+</header>
+
+<div class="wrap"><div class="inner layout">
+<nav class="toc" aria-label="Índice">
+  <h2>Contenido</h2>
+  <ol>
+    <li><a href="#arquitectura"><span class="n">1</span>Arquitectura</a></li>
+    <li><a href="#convenciones"><span class="n">2</span>Convenciones</a></li>
+    <li><a href="#seguridad"><span class="n">3</span>Seguridad y roles</a></li>
+    <li><a href="#modelo"><span class="n">4</span>Modelo de datos</a></li>
+    <li><a href="#resumen"><span class="n">5</span>Índice de endpoints</a></li>
+    <li><a href="#general"><span class="n">6</span>General</a></li>
+    <li><a href="#auth"><span class="n">7</span>Autenticación</a></li>
+    <li><a href="#usuarios"><span class="n">8</span>Usuarios</a></li>
+    <li><a href="#dispositivos"><span class="n">9</span>Dispositivos</a></li>
+    <li><a href="#mediciones"><span class="n">10</span>Mediciones</a></li>
+    <li><a href="#historico"><span class="n">11</span>Histórico</a></li>
+    <li><a href="#riego"><span class="n">12</span>Riego</a></li>
+    <li><a href="#alertas"><span class="n">13</span>Alertas</a></li>
+    <li><a href="#cultivos"><span class="n">14</span>Cultivos y umbrales</a></li>
+    <li><a href="#errores"><span class="n">15</span>Errores</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 ARQUITECTURA -->
+<section class="doc" id="arquitectura">
+  <h2 class="sec"><span class="num">1</span>Arquitectura del sistema</h2>
+  <p class="lead">El backend es una API REST monolítica en NestJS que atiende a dos tipos de cliente: la aplicación web (usuarios con sesión JWT) y los microcontroladores ESP32 (autenticados con una api key por dispositivo). Toda la persistencia vive en PostgreSQL gestionado por Supabase.</p>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 330" role="img" aria-label="Diagrama de arquitectura: la aplicación web y los ESP32 se comunican con la API NestJS, que persiste en PostgreSQL y emite eventos SSE de alertas al frontend.">
+      <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="d-arrow"/></marker></defs>
+      <!-- clientes -->
+      <rect x="20" y="50" width="170" height="64" class="d-box"/>
+      <text x="105" y="78" text-anchor="middle" class="d-tb">Aplicación web</text>
+      <text x="105" y="97" text-anchor="middle" class="d-ts">usuarios · Bearer JWT</text>
+      <rect x="20" y="216" width="170" height="64" class="d-box"/>
+      <text x="105" y="244" text-anchor="middle" class="d-tb">ESP32</text>
+      <text x="105" y="263" text-anchor="middle" class="d-ts">sensores · bomba</text>
+      <!-- API -->
+      <rect x="290" y="20" width="370" height="290" class="d-dark"/>
+      <text x="475" y="46" text-anchor="middle" class="d-dark-t" font-size="14" font-weight="600">API NestJS (Render)</text>
+      <rect x="310" y="62" width="330" height="30" class="d-box2"/>
+      <text x="475" y="82" text-anchor="middle" class="d-t">CORS · JwtAuthGuard · RolesGuard</text>
+      <rect x="310" y="98" width="330" height="30" class="d-box2"/>
+      <text x="475" y="118" text-anchor="middle" class="d-t">ValidationPipe (class-validator)</text>
+      <g class="d-t">
+        <rect x="310" y="140" width="104" height="34" class="d-box"/><text x="362" y="162" text-anchor="middle" class="d-t">auth</text>
+        <rect x="423" y="140" width="104" height="34" class="d-box"/><text x="475" y="162" text-anchor="middle" class="d-t">usuarios</text>
+        <rect x="536" y="140" width="104" height="34" class="d-box"/><text x="588" y="162" text-anchor="middle" class="d-t">dispositivos</text>
+        <rect x="310" y="182" width="104" height="34" class="d-box"/><text x="362" y="204" text-anchor="middle" class="d-t">mediciones</text>
+        <rect x="423" y="182" width="104" height="34" class="d-box"/><text x="475" y="204" text-anchor="middle" class="d-t">histórico</text>
+        <rect x="536" y="182" width="104" height="34" class="d-box"/><text x="588" y="204" text-anchor="middle" class="d-t">riego</text>
+        <rect x="310" y="224" width="104" height="34" class="d-box"/><text x="362" y="246" text-anchor="middle" class="d-t">alertas</text>
+        <rect x="423" y="224" width="104" height="34" class="d-box"/><text x="475" y="246" text-anchor="middle" class="d-t">cultivos</text>
+        <rect x="536" y="224" width="104" height="34" class="d-box"/><text x="588" y="246" text-anchor="middle" class="d-t">health</text>
+      </g>
+      <text x="475" y="290" text-anchor="middle" class="d-dark-t" font-size="11">Bus SSE en memoria (alertas)</text>
+      <!-- BD -->
+      <rect x="740" y="120" width="145" height="90" class="d-box"/>
+      <text x="812" y="155" text-anchor="middle" class="d-tb">PostgreSQL</text>
+      <text x="812" y="174" text-anchor="middle" class="d-ts">Supabase</text>
+      <text x="812" y="191" text-anchor="middle" class="d-ts">Session Pooler</text>
+      <!-- flechas -->
+      <line x1="190" y1="72" x2="288" y2="72" class="d-line" marker-end="url(#ar1)"/>
+      <text x="239" y="64" text-anchor="middle" class="d-tm">HTTPS + JWT</text>
+      <line x1="288" y1="100" x2="192" y2="100" class="d-dash" marker-end="url(#ar1)"/>
+      <text x="239" y="118" text-anchor="middle" class="d-tm">SSE alertas</text>
+      <line x1="190" y1="238" x2="288" y2="238" class="d-line" marker-end="url(#ar1)"/>
+      <text x="239" y="230" text-anchor="middle" class="d-tm">x-api-key</text>
+      <line x1="288" y1="262" x2="192" y2="262" class="d-dash" marker-end="url(#ar1)"/>
+      <text x="239" y="280" text-anchor="middle" class="d-tm">comandos</text>
+      <line x1="660" y1="165" x2="738" y2="165" class="d-line" marker-end="url(#ar1)" marker-start="url(#ar1)"/>
+      <text x="699" y="157" text-anchor="middle" class="d-tm">TypeORM</text>
+      <text x="699" y="183" text-anchor="middle" class="d-ts">pool máx. 5</text>
+    </svg>
+    </div>
+    <figcaption><b>Figura 1.</b> Dos canales de autenticación conviven en la misma API: los usuarios usan JWT y los ESP32 usan <code>x-api-key</code>. El ESP32 no recibe peticiones: consulta (<em>polling</em>) sus comandos pendientes en cada ciclo. Las alertas se notifican al frontend por Server-Sent Events.</figcaption>
+  </figure>
+
+  <h3>Estructura del proyecto</h3>
+<pre>src/
+├── main.ts                 Arranque: CORS, ValidationPipe global, puerto (PORT)
+├── app.module.ts           Conexión TypeORM, guards globales JWT + Roles
+├── app.controller.ts       GET /  ·  GET /health
+├── common/                 Entidad base de auditoría, decorador @UsuarioActual, errores PG
+├── auth/                   Login, registro, estrategia JWT, decoradores @Public / @Roles
+├── usuarios/               CRUD de usuarios (tabla usuario)
+├── dispositivos/           ESP32, zonas, emisión y validación de api keys
+├── mediciones/             Ingesta de lecturas del ESP32 y lectura actual
+├── historico/              Historial, series para gráfica y resúmenes estadísticos
+├── riego/                  Comandos de bomba/válvula y confirmación del ESP32
+├── alertas/                Evaluación de umbrales, consulta, atención y stream SSE
+└── cultivos/               Catálogo de cultivos, umbrales y asignación a zonas</pre>
+
+  <h3>Variables de entorno</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Variable</th><th>Obligatoria</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td><code>DATABASE_URL</code></td><td>Sí</td><td>Cadena del Session Pooler de Supabase (puerto 5432). Alternativa: <code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code>, <code>DB_NAME</code>.</td></tr>
+      <tr><td><code>JWT_SECRET</code></td><td>Sí</td><td>Secreto de firma de los JWT. Sin él la aplicación no arranca.</td></tr>
+      <tr><td><code>DB_SSL</code></td><td>No</td><td><code>true</code> por defecto. Solo <code>false</code> con PostgreSQL local.</td></tr>
+      <tr><td><code>DB_SYNC</code></td><td>No</td><td><code>false</code>. Nunca activar contra Supabase: alteraría el esquema.</td></tr>
+      <tr><td><code>DB_POOL_MAX</code></td><td>No</td><td>Conexiones máximas al pooler. Por defecto <code>5</code>.</td></tr>
+      <tr><td><code>CORS_ORIGIN</code></td><td>No</td><td>Orígenes permitidos separados por coma. Vacío acepta cualquiera.</td></tr>
+      <tr><td><code>APP_TIMEZONE</code></td><td>No</td><td>Zona horaria para agrupar el histórico. Por defecto <code>America/Mexico_City</code>.</td></tr>
+      <tr><td><code>PORT</code></td><td>No</td><td>Puerto HTTP. Por defecto <code>3000</code>; escucha en <code>0.0.0.0</code>.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 2 CONVENCIONES -->
+<section class="doc" id="convenciones">
+  <h2 class="sec"><span class="num">2</span>Convenciones generales</h2>
+  <div class="tbl"><table>
+    <tbody>
+      <tr><th>URL base</th><td><code>http://localhost:3000</code> en desarrollo; la URL pública del servicio <code>invernadero-backend</code> en Render en producción. En los ejemplos se escribe <code>{BASE_URL}</code>.</td></tr>
+      <tr><th>Cuerpo</th><td>JSON con cabecera <code>Content-Type: application/json</code>.</td></tr>
+      <tr><th>Fechas</th><td>ISO 8601 en UTC (<code>2026-11-27T14:30:00.000Z</code>). En el histórico, una fecha sola (<code>2026-11-27</code>) se interpreta como día completo en <code>APP_TIMEZONE</code>.</td></tr>
+      <tr><th>Nombres de campos</th><td>Mayoritariamente <code>snake_case</code>. Alertas, cultivos y <code>/auth/me</code> responden en <code>camelCase</code> (<code>fechaHora</code>, <code>siguienteCursor</code>, <code>creadoPor</code>, <code>usuarioAutenticado</code>).</td></tr>
+      <tr><th>Identificadores</th><td>Los ids <code>bigint</code> (lecturas, comandos, alertas) se devuelven como <em>string</em> en alertas y comandos, y como número en el histórico.</td></tr>
+      <tr><th>Borrado</th><td>Todos los borrados son lógicos: se marca <code>eliminado = true</code> y el registro deja de aparecer en consultas.</td></tr>
+      <tr><th>Auditoría</th><td>Cada tabla registra <code>creado_por</code>, <code>creado_en</code>, <code>editado_por</code>, <code>editado_en</code> y <code>eliminado</code>.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 3 SEGURIDAD -->
+<section class="doc" id="seguridad">
+  <h2 class="sec"><span class="num">3</span>Seguridad, autenticación y roles</h2>
+  <p class="lead">Dos guards globales protegen todas las rutas por defecto. Una ruta solo queda abierta si se marca con <code>@Public()</code>; las rutas públicas del ESP32 validan la api key dentro del servicio.</p>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 200" role="img" aria-label="Ciclo de una petición: guard JWT (401), guard de roles (403), validación de DTO (400), controlador, servicio y base de datos.">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="d-arrow"/></marker></defs>
+      <rect x="10" y="50" width="100" height="50" class="d-box2"/><text x="60" y="80" text-anchor="middle" class="d-tb">Petición</text>
+      <rect x="140" y="50" width="130" height="50" class="d-box"/><text x="205" y="72" text-anchor="middle" class="d-tb">JwtAuthGuard</text><text x="205" y="89" text-anchor="middle" class="d-ts">Bearer token válido</text>
+      <rect x="300" y="50" width="130" height="50" class="d-box"/><text x="365" y="72" text-anchor="middle" class="d-tb">RolesGuard</text><text x="365" y="89" text-anchor="middle" class="d-ts">rol ∈ @Roles()</text>
+      <rect x="460" y="50" width="130" height="50" class="d-box"/><text x="525" y="72" text-anchor="middle" class="d-tb">ValidationPipe</text><text x="525" y="89" text-anchor="middle" class="d-ts">DTO + transform</text>
+      <rect x="620" y="50" width="120" height="50" class="d-box"/><text x="680" y="72" text-anchor="middle" class="d-tb">Controlador</text><text x="680" y="89" text-anchor="middle" class="d-ts">→ servicio</text>
+      <rect x="770" y="50" width="120" height="50" class="d-dark"/><text x="830" y="80" text-anchor="middle" class="d-dark-t" font-size="13" font-weight="600">PostgreSQL</text>
+      <line x1="110" y1="75" x2="138" y2="75" class="d-line" marker-end="url(#ar2)"/>
+      <line x1="270" y1="75" x2="298" y2="75" class="d-line" marker-end="url(#ar2)"/>
+      <line x1="430" y1="75" x2="458" y2="75" class="d-line" marker-end="url(#ar2)"/>
+      <line x1="590" y1="75" x2="618" y2="75" class="d-line" marker-end="url(#ar2)"/>
+      <line x1="740" y1="75" x2="768" y2="75" class="d-line" marker-end="url(#ar2)"/>
+      <line x1="205" y1="100" x2="205" y2="135" class="d-dash"/><text x="205" y="152" text-anchor="middle" class="d-err">401 Unauthorized</text>
+      <line x1="365" y1="100" x2="365" y2="135" class="d-dash"/><text x="365" y="152" text-anchor="middle" class="d-err">403 Forbidden</text>
+      <line x1="525" y1="100" x2="525" y2="135" class="d-dash"/><text x="525" y="152" text-anchor="middle" class="d-err">400 Bad Request</text>
+      <line x1="680" y1="100" x2="680" y2="135" class="d-dash"/><text x="680" y="152" text-anchor="middle" class="d-err">404 · 409</text>
+      <path d="M60 50 V22 H205 V48" class="d-dash" marker-end="url(#ar2)"/>
+      <text x="132" y="16" text-anchor="middle" class="d-tm">@Public() omite el JWT</text>
+    </svg>
+    </div>
+    <figcaption><b>Figura 2.</b> Orden de evaluación de cada petición y código HTTP que devuelve cada etapa cuando falla. Si una ruta no declara <code>@Roles()</code>, el guard de roles deja pasar a cualquier usuario autenticado.</figcaption>
+  </figure>
+
+  <h3>Mecanismos de autenticación</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Mecanismo</th><th>Cabecera</th><th>Quién lo usa</th><th>Detalle</th></tr></thead>
+    <tbody>
+      <tr><td><span class="acc">JWT</span></td><td><code>Authorization: Bearer &lt;token&gt;</code></td><td>Aplicación web</td><td>Emitido por <code>POST /auth/login</code>. Firma HS256 con <code>JWT_SECRET</code>, vigencia de <strong>2 horas</strong>. Payload: <code>sub</code>, <code>correo</code>, <code>rol</code>. En cada petición se comprueba el usuario en la BD: si se desactiva o elimina, su token deja de funcionar al instante, y un cambio de rol se aplica sin volver a iniciar sesión. Solo en <code>/alertas/stream</code> se acepta también como <code>?token=</code>.</td></tr>
+      <tr><td><span class="acc key">API key</span></td><td><code>x-api-key: &lt;64 hex&gt;</code></td><td>ESP32</td><td>Se genera al crear el dispositivo y se muestra una sola vez. Se guarda como hash SHA-256 y se compara en tiempo constante. El dispositivo debe estar <code>activo</code>.</td></tr>
+      <tr><td><span class="acc pub">Público</span></td><td>—</td><td>Cualquiera</td><td>Rutas con <code>@Public()</code>: <code>/health</code>, <code>/auth/login</code>, <code>/auth/registro</code> y las tres rutas del ESP32 (que validan su api key).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Roles</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Rol</th><th>Valor</th><th>Permisos adicionales</th></tr></thead>
+    <tbody>
+      <tr><td>Administrador</td><td><code>admin</code></td><td>Todo lo del operador, más crear, editar y eliminar usuarios (y asignarles rol), eliminar dispositivos, eliminar cultivos y eliminar alertas.</td></tr>
+      <tr><td>Operador</td><td><code>operador</code></td><td>Listar usuarios, registrar y editar dispositivos, encender y apagar el riego, crear y editar cultivos y umbrales, asignar cultivos, atender alertas.</td></tr>
+      <tr><td>Visor</td><td><code>visor</code></td><td>Rol por defecto y único rol posible en el autorregistro. Solo consulta: lecturas, histórico, estado del riego, alertas, cultivos, dispositivos y su propio usuario.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 4 MODELO -->
+<section class="doc" id="modelo">
+  <h2 class="sec"><span class="num">4</span>Modelo de datos</h2>
+  <p class="lead">Entidades que mapea TypeORM sobre el esquema de Supabase. El cultivo se asigna a la <strong>zona</strong>, no al dispositivo; los umbrales del cultivo se comparan con cada lectura de los sensores de esa zona.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 520" role="img" aria-label="Diagrama entidad-relación del sistema de invernadero.">
+      <g>
+        <rect x="30" y="30" width="170" height="60" class="d-box2"/><text x="115" y="55" text-anchor="middle" class="d-tb">cultivo</text><text x="115" y="74" text-anchor="middle" class="d-tm">id · nombre</text>
+        <rect x="260" y="30" width="170" height="60" class="d-box2"/><text x="345" y="55" text-anchor="middle" class="d-tb">umbral</text><text x="345" y="74" text-anchor="middle" class="d-tm">minimo · maximo</text>
+        <rect x="490" y="30" width="170" height="60" class="d-box2"/><text x="575" y="55" text-anchor="middle" class="d-tb">magnitud</text><text x="575" y="74" text-anchor="middle" class="d-tm">codigo · unidad · rango</text>
+        <rect x="30" y="170" width="170" height="60" class="d-box"/><text x="115" y="195" text-anchor="middle" class="d-tb">zona</text><text x="115" y="214" text-anchor="middle" class="d-tm">id · nombre · cultivo_id</text>
+        <rect x="260" y="170" width="170" height="60" class="d-box"/><text x="345" y="195" text-anchor="middle" class="d-tb">dispositivo</text><text x="345" y="214" text-anchor="middle" class="d-tm">mac · api_key_hash</text>
+        <rect x="490" y="170" width="170" height="60" class="d-box"/><text x="575" y="195" text-anchor="middle" class="d-tb">sensor</text><text x="575" y="214" text-anchor="middle" class="d-tm">codigo · activo</text>
+        <rect x="720" y="120" width="170" height="60" class="d-box"/><text x="805" y="145" text-anchor="middle" class="d-tb">lectura</text><text x="805" y="164" text-anchor="middle" class="d-tm">valor · fecha_hora</text>
+        <rect x="720" y="220" width="170" height="60" class="d-box"/><text x="805" y="245" text-anchor="middle" class="d-tb">lectura_actual</text><text x="805" y="264" text-anchor="middle" class="d-tm">PK sensor_id</text>
+        <rect x="260" y="310" width="170" height="60" class="d-box"/><text x="345" y="335" text-anchor="middle" class="d-tb">actuador</text><text x="345" y="354" text-anchor="middle" class="d-tm">tipo · estado</text>
+        <rect x="30" y="310" width="170" height="60" class="d-box"/><text x="115" y="335" text-anchor="middle" class="d-tb">comando_actuador</text><text x="115" y="354" text-anchor="middle" class="d-tm">accion · estado</text>
+        <rect x="720" y="330" width="170" height="60" class="d-box"/><text x="805" y="355" text-anchor="middle" class="d-tb">alerta</text><text x="805" y="374" text-anchor="middle" class="d-tm">tipo · nivel · zona_id</text>
+        <rect x="490" y="440" width="170" height="60" class="d-dark"/><text x="575" y="465" text-anchor="middle" class="d-dark-t" font-size="13" font-weight="600">usuario</text><text x="575" y="484" text-anchor="middle" class="d-dark-t" font-size="11">correo · rol</text>
+      </g>
+      <g>
+        <line x1="200" y1="60" x2="260" y2="60" class="d-line"/><text x="230" y="52" text-anchor="middle" class="d-ts">1:N</text>
+        <line x1="430" y1="60" x2="490" y2="60" class="d-line"/><text x="460" y="52" text-anchor="middle" class="d-ts">N:1</text>
+        <line x1="115" y1="90" x2="115" y2="170" class="d-line"/><text x="124" y="134" class="d-ts">N:1</text>
+        <line x1="200" y1="200" x2="260" y2="200" class="d-line"/><text x="230" y="192" text-anchor="middle" class="d-ts">1:N</text>
+        <line x1="430" y1="200" x2="490" y2="200" class="d-line"/><text x="460" y="192" text-anchor="middle" class="d-ts">1:N</text>
+        <line x1="575" y1="90" x2="575" y2="170" class="d-line"/><text x="584" y="134" class="d-ts">N:1</text>
+        <path d="M660 185 H690 V150 H720" class="d-line"/><text x="695" y="140" class="d-ts">1:N</text>
+        <path d="M660 215 H690 V250 H720" class="d-line"/><text x="695" y="268" class="d-ts">1:1</text>
+        <line x1="345" y1="230" x2="345" y2="310" class="d-line"/><text x="354" y="274" class="d-ts">1:N</text>
+        <line x1="260" y1="340" x2="200" y2="340" class="d-line"/><text x="230" y="332" text-anchor="middle" class="d-ts">1:N</text>
+        <path d="M625 230 V300 H805 V330" class="d-line"/><text x="700" y="294" class="d-ts">sensor 1:N</text>
+        <path d="M115 370 V470 H490" class="d-dash"/><text x="300" y="462" text-anchor="middle" class="d-ts">usuario_id (quién ordenó)</text>
+        <path d="M805 390 V470 H660" class="d-dash"/><text x="740" y="462" text-anchor="middle" class="d-ts">atendida_por</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption><b>Figura 3.</b> <code>lectura</code> guarda el histórico completo; <code>lectura_actual</code> conserva solo el último valor de cada sensor (upsert). <code>umbral</code> tiene clave compuesta (<code>cultivo_id</code>, <code>magnitud_id</code>). Las líneas discontinuas son referencias de auditoría hacia <code>usuario</code>; <code>alerta</code> también referencia a <code>zona</code>.</figcaption>
+  </figure>
+
+  <h3>Enumeraciones</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Tipo PostgreSQL</th><th>Valores</th></tr></thead>
+    <tbody>
+      <tr><td><code>rol_usuario</code></td><td><code>admin</code>, <code>operador</code>, <code>visor</code></td></tr>
+      <tr><td><code>estado_dispositivo</code></td><td><code>activo</code>, <code>inactivo</code>, <code>mantenimiento</code></td></tr>
+      <tr><td><code>tipo_actuador</code></td><td><code>valvula</code>, <code>bomba</code>, <code>ventilador</code>, <code>luz</code></td></tr>
+      <tr><td><code>estado_actuador</code></td><td><code>encendido</code>, <code>apagado</code>, <code>error</code></td></tr>
+      <tr><td><code>accion_comando</code></td><td><code>encender</code>, <code>apagar</code></td></tr>
+      <tr><td><code>origen_comando</code></td><td><code>manual</code>, <code>automatico</code>, <code>programado</code></td></tr>
+      <tr><td><code>estado_comando</code></td><td><code>pendiente</code>, <code>enviado</code>, <code>confirmado</code>, <code>fallido</code></td></tr>
+      <tr><td><code>tipo_alerta</code></td><td><code>umbral_minimo</code>, <code>umbral_maximo</code>, <code>sensor_fallo</code>, <code>dispositivo_offline</code></td></tr>
+      <tr><td><code>nivel_alerta</code></td><td><code>info</code>, <code>advertencia</code>, <code>critica</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 5 RESUMEN -->
+<section class="doc" id="resumen">
+  <h2 class="sec"><span class="num">5</span>Índice de endpoints</h2>
+  <p class="lead">42 rutas. En la columna Acceso, un rol indica que la ruta requiere JWT y ese rol; «JWT» indica cualquier usuario autenticado.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Método</th><th>Ruta</th><th>Acceso</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td><span class="m get">GET</span></td><td><code>/</code></td><td><span class="acc">JWT</span></td><td>Respuesta de prueba</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/health</code></td><td><span class="acc pub">Público</span></td><td>Estado del servicio y de la BD</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/auth/registro</code></td><td><span class="acc pub">Público</span></td><td>Registrar usuario</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/auth/login</code></td><td><span class="acc pub">Público</span></td><td>Iniciar sesión y obtener token</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/auth/me</code></td><td><span class="acc">JWT</span></td><td>Datos de la sesión actual</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/usuarios</code></td><td><span class="acc">admin</span></td><td>Crear usuario con rol</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/usuarios</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Listar usuarios</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/usuarios/:id</code></td><td><span class="acc">JWT</span></td><td>Obtener usuario (visor: solo el propio)</td></tr>
+      <tr><td><span class="m patch">PATCH</span></td><td><code>/usuarios/:id</code></td><td><span class="acc">admin</span></td><td>Actualizar usuario</td></tr>
+      <tr><td><span class="m delete">DELETE</span></td><td><code>/usuarios/:id</code></td><td><span class="acc">admin</span></td><td>Eliminar usuario</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/dispositivos</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Registrar ESP32 y emitir api key</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/dispositivos</code></td><td><span class="acc">JWT</span></td><td>Listar dispositivos</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">JWT</span></td><td>Obtener dispositivo</td></tr>
+      <tr><td><span class="m patch">PATCH</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Actualizar dispositivo</td></tr>
+      <tr><td><span class="m delete">DELETE</span></td><td><code>/dispositivos/:id</code></td><td><span class="acc">admin</span></td><td>Eliminar dispositivo</td></tr>
+      <tr><td><span class="m patch">PATCH</span></td><td><code>/dispositivos/:id/cultivo</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Asignar cultivo a la zona del dispositivo</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/mediciones</code></td><td><span class="acc key">x-api-key</span></td><td>ESP32 envía lecturas</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/mediciones/actual</code></td><td><span class="acc">JWT</span></td><td>Última lectura de cada sensor</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/mediciones</code></td><td><span class="acc">JWT</span></td><td>Historial filtrado</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/mediciones/grafica</code></td><td><span class="acc">JWT</span></td><td>Serie agregada para gráfica</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/mediciones/resumen</code></td><td><span class="acc">JWT</span></td><td>Promedio, máximo y mínimo por periodo</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/mediciones/:id</code></td><td><span class="acc">JWT</span></td><td>Una medición</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/riego/encender</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Ordenar encendido de bomba</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/riego/apagar</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Ordenar apagado de bomba</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/riego/estado</code></td><td><span class="acc">JWT</span></td><td>Estado de la bomba de un dispositivo</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/riego/historial</code></td><td><span class="acc">JWT</span></td><td>Historial de comandos</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/dispositivos/:id/comandos/pendiente</code></td><td><span class="acc key">x-api-key</span></td><td>ESP32 recoge su siguiente comando</td></tr>
+      <tr><td><span class="m patch">PATCH</span></td><td><code>/riego/comandos/:id/confirmar</code></td><td><span class="acc key">x-api-key</span></td><td>ESP32 confirma ejecución</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/alertas</code></td><td><span class="acc">JWT</span></td><td>Listar alertas (paginado por cursor)</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/alertas/resumen</code></td><td><span class="acc">JWT</span></td><td>Conteo de pendientes</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/alertas/stream</code></td><td><span class="acc">JWT</span></td><td>Eventos en tiempo real (SSE)</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/alertas/atender</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Atender alertas en lote</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/alertas/:id</code></td><td><span class="acc">JWT</span></td><td>Obtener alerta</td></tr>
+      <tr><td><span class="m patch">PATCH</span></td><td><code>/alertas/:id/atender</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Atender una alerta</td></tr>
+      <tr><td><span class="m delete">DELETE</span></td><td><code>/alertas/:id</code></td><td><span class="acc">admin</span></td><td>Eliminar alerta</td></tr>
+      <tr><td><span class="m post">POST</span></td><td><code>/cultivos</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Crear cultivo</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/cultivos</code></td><td><span class="acc">JWT</span></td><td>Listar cultivos</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/cultivos/:id</code></td><td><span class="acc">JWT</span></td><td>Cultivo con umbrales</td></tr>
+      <tr><td><span class="m patch">PATCH</span></td><td><code>/cultivos/:id</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Renombrar cultivo</td></tr>
+      <tr><td><span class="m delete">DELETE</span></td><td><code>/cultivos/:id</code></td><td><span class="acc">admin</span></td><td>Eliminar cultivo</td></tr>
+      <tr><td><span class="m get">GET</span></td><td><code>/cultivos/:id/umbrales</code></td><td><span class="acc">JWT</span></td><td>Ver umbrales</td></tr>
+      <tr><td><span class="m put">PUT</span></td><td><code>/cultivos/:id/umbrales</code></td><td><span class="acc">admin</span><span class="acc">operador</span></td><td>Reemplazar umbrales</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 6 GENERAL -->
+<section class="doc" id="general">
+  <h2 class="sec"><span class="num">6</span>General</h2>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/health</span><span class="ep-access"><span class="acc pub">Público</span></span></div>
+    <div class="ep-body">
+      <p>Comprobación de vida usada por Render (<code>healthCheckPath</code>). Ejecuta <code>SELECT 1</code> contra la base de datos; si la BD no responde, devuelve 500.</p>
+      <h4>Respuesta</h4>
+      <span class="status">200 OK</span>
+<pre class="json">{ "status": "ok" }</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Ruta de ejemplo de NestJS. Devuelve texto plano <code>Hello World!</code>. No es pública: requiere token.</p>
+    </div>
+  </article>
+</section>
+
+<!-- 7 AUTH -->
+<section class="doc" id="auth">
+  <h2 class="sec"><span class="num">7</span>Autenticación</h2>
+  <p class="lead">Módulo <code>auth</code>. Las contraseñas se cifran con bcrypt (10 rondas) y nunca se devuelven en las respuestas: la columna <code>password_hash</code> está excluida de todas las consultas salvo la del login.</p>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/auth/registro</span><span class="ep-access"><span class="acc pub">Público</span></span></div>
+    <div class="ep-body">
+      <p>Autorregistro. El usuario se crea siempre con rol <code>visor</code>: si el cuerpo incluye <code>rol</code>, se ignora. Solo un administrador puede asignar otro rol (<code>POST /usuarios</code> o <code>PATCH /usuarios/:id</code>). El campo <code>password_hash</code> recibe la contraseña <em>en claro</em>; el servidor la cifra.</p>
+      <h4>Cuerpo</h4>
+      <div class="tbl"><table><thead><tr><th>Campo</th><th>Tipo</th><th>Req.</th><th>Validación</th></tr></thead><tbody>
+        <tr><td><code>nombre</code></td><td>string</td><td>Sí</td><td>No vacío, ≤80</td></tr>
+        <tr><td><code>correo</code></td><td>string</td><td>Sí</td><td>Correo válido, ≤120, único</td></tr>
+        <tr><td><code>password_hash</code></td><td>string</td><td>Sí</td><td>Contraseña en claro, 8 a 72 caracteres</td></tr>
+      </tbody></table></div>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{
+  "nombre": "Ana López",
+  "correo": "ana@invernadero.mx",
+  "password_hash": "Segura#2026"
+}</pre></div>
+        <div><h4>Respuesta</h4><span class="status">201 Created</span>
+<pre class="json">{
+  "id": 7,
+  "nombre": "Ana López",
+  "correo": "ana@invernadero.mx",
+  "rol": "visor",
+  "activo": true,
+  "creado_por": null,
+  "creado_en": "2026-11-27T14:30:00.000Z",
+  "editado_por": null,
+  "editado_en": null,
+  "eliminado": false
+}</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>Campos inválidos (correo mal formado, contraseña de menos de 8 caracteres…).</td></tr>
+        <tr><td><code>409</code></td><td>El correo ya está registrado en el sistema.</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/auth/login</span><span class="ep-access"><span class="acc pub">Público</span></span></div>
+    <div class="ep-body">
+      <p>Valida las credenciales y devuelve un JWT con vigencia de 2 horas. El token se envía después en <code>Authorization: Bearer &lt;token&gt;</code>. Los usuarios eliminados o con <code>activo: false</code> no pueden iniciar sesión.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{
+  "correo": "ana@invernadero.mx",
+  "password": "Segura#2026"
+}</pre></div>
+        <div><h4>Respuesta</h4><span class="status">201 Created</span>
+<pre class="json">{
+  "message": "Login exitoso",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…"
+}</pre></div>
+      </div>
+      <p>Payload del token: <code>{ "sub": 7, "correo": "ana@invernadero.mx", "rol": "visor", "iat": …, "exp": … }</code></p>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody><tr><td><code>401</code></td><td>Credenciales inválidas. Mismo mensaje para correo inexistente, contraseña incorrecta o usuario inactivo, para no revelar qué cuentas existen.</td></tr></tbody></table></div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/auth/me</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Comprueba que el token es válido y devuelve los datos de sesión extraídos de él.</p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">{
+  "message": "Token válido y activo",
+  "usuarioAutenticado": {
+    "id": 7,
+    "userId": 7,
+    "correo": "ana@invernadero.mx",
+    "rol": "visor"
+  }
+}</pre>
+    </div>
+  </article>
+</section>
+
+<!-- 8 USUARIOS -->
+<section class="doc" id="usuarios">
+  <h2 class="sec"><span class="num">8</span>Usuarios</h2>
+  <p class="lead">Administración de cuentas sobre la tabla <code>usuario</code>. Ninguna respuesta incluye <code>password_hash</code>. Los usuarios eliminados no aparecen en las consultas.</p>
+
+  <h3>Objeto Usuario</h3>
+<pre class="json">{
+  "id": 8,
+  "nombre": "Luis Pérez",
+  "correo": "luis@invernadero.mx",
+  "rol": "operador",
+  "activo": true,
+  "creado_por": 1,
+  "creado_en": "2026-11-27T15:02:11.000Z",
+  "editado_por": null,
+  "editado_en": null,
+  "eliminado": false
+}</pre>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/usuarios</span><span class="ep-access"><span class="acc">admin</span></span></div>
+    <div class="ep-body">
+      <p>Alta administrativa. Igual que el registro, pero permite elegir <code>rol</code> (por defecto <code>visor</code>) y registra en <code>creado_por</code> al administrador que lo creó.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{
+  "nombre": "Luis Pérez",
+  "correo": "luis@invernadero.mx",
+  "password_hash": "Operador#2026",
+  "rol": "operador"
+}</pre></div>
+        <div><h4>Respuesta</h4><span class="status">201 Created</span>
+<pre class="json">Objeto Usuario</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>Campos inválidos o rol inexistente.</td></tr>
+        <tr><td><code>403</code></td><td>El usuario de la sesión no es administrador.</td></tr>
+        <tr><td><code>409</code></td><td>El correo ya está registrado.</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/usuarios</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Lista los usuarios no eliminados, ordenados por id.</p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">[
+  { "id": 1, "nombre": "Administrador", "correo": "admin@invernadero.mx", "rol": "admin", "activo": true, … },
+  { "id": 7, "nombre": "Ana López", "correo": "ana@invernadero.mx", "rol": "visor", "activo": true, … }
+]</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/usuarios/:id</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Devuelve un objeto Usuario. Administradores y operadores consultan a cualquier usuario; un <code>visor</code> solo puede consultar su propio id (otro id responde <code>403</code>). <code>400</code> si el id no es numérico; <code>404</code> si no existe o está eliminado.</p>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/usuarios/:id</span><span class="ep-access"><span class="acc">admin</span></span></div>
+    <div class="ep-body">
+      <p>Actualización parcial. Campos aceptados: <code>nombre</code>, <code>correo</code>, <code>password_hash</code> (se cifra), <code>rol</code> y <code>activo</code>, con las mismas validaciones del alta. <code>editado_por</code> y <code>editado_en</code> los asigna el servidor. Poner <code>activo: false</code> bloquea el inicio de sesión.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{ "rol": "operador", "activo": true }</pre></div>
+        <div><h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">{ "id": 7, "nombre": "Ana López", "rol": "operador", "activo": true,
+  "editado_por": 1, "editado_en": "2026-11-27T16:00:00.000Z", … }</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>Cuerpo vacío o campos inválidos.</td></tr>
+        <tr><td><code>404</code></td><td>Usuario inexistente o eliminado.</td></tr>
+        <tr><td><code>409</code></td><td>El nuevo correo ya pertenece a otro usuario.</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m delete">DELETE</span><span class="ep-path">/usuarios/:id</span><span class="ep-access"><span class="acc">admin</span></span></div>
+    <div class="ep-body"><p>Borrado lógico: marca el usuario como eliminado e inactivo y registra quién lo eliminó. Responde <code>204 No Content</code>. Un administrador no puede eliminarse a sí mismo (<code>400</code>); <code>404</code> si el usuario no existe.</p></div>
+  </article>
+</section>
+
+<!-- 9 DISPOSITIVOS -->
+<section class="doc" id="dispositivos">
+  <h2 class="sec"><span class="num">9</span>Dispositivos</h2>
+  <p class="lead">Registro de los ESP32. Cada dispositivo tiene una MAC única, una zona opcional, un intervalo de envío y una api key propia.</p>
+
+  <h3>Objeto Dispositivo</h3>
+<pre class="json">{
+  "id": 3,
+  "zona_id": 1,
+  "nombre": "ESP32 Nave A",
+  "mac": "24:6F:28:AB:CD:EF",
+  "intervalo_seg": 60,
+  "estado": "activo",
+  "ultima_conexion": "2026-11-27T14:29:58.000Z",
+  "creado_en": "2026-11-20T10:00:00.000Z",
+  "editado_en": null
+}</pre>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/dispositivos</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Registra un ESP32 y genera su api key (32 bytes aleatorios en hexadecimal). La clave se devuelve <strong>una sola vez</strong>; en la BD solo queda su hash SHA-256. Si existe un dispositivo eliminado con la misma MAC, se reactiva con una clave nueva.</p>
+      <h4>Cuerpo</h4>
+      <div class="tbl"><table><thead><tr><th>Campo</th><th>Tipo</th><th>Req.</th><th>Validación</th></tr></thead><tbody>
+        <tr><td><code>nombre</code></td><td>string</td><td>Sí</td><td>No vacío, ≤60</td></tr>
+        <tr><td><code>mac</code></td><td>string</td><td>Sí</td><td>Formato <code>AA:BB:CC:DD:EE:FF</code>; se guarda en mayúsculas</td></tr>
+        <tr><td><code>zona_id</code></td><td>int</td><td>No</td><td>≥1, la zona debe existir</td></tr>
+        <tr><td><code>intervalo_seg</code></td><td>int</td><td>No</td><td>5 a 86 400. Por defecto 60</td></tr>
+        <tr><td><code>estado</code></td><td>enum</td><td>No</td><td><code>activo</code> | <code>inactivo</code> | <code>mantenimiento</code></td></tr>
+      </tbody></table></div>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{
+  "nombre": "ESP32 Nave A",
+  "mac": "24:6f:28:ab:cd:ef",
+  "zona_id": 1,
+  "intervalo_seg": 60
+}</pre></div>
+        <div><h4>Respuesta</h4><span class="status">201 Created</span>
+<pre class="json">{
+  "id": 3,
+  "zona_id": 1,
+  "nombre": "ESP32 Nave A",
+  "mac": "24:6F:28:AB:CD:EF",
+  "intervalo_seg": 60,
+  "estado": "activo",
+  "ultima_conexion": null,
+  "creado_en": "2026-11-27T14:30:00.000Z",
+  "editado_en": null,
+  "api_key": "9f2c4e…b71a",
+  "aviso": "Guarda la api_key ahora: no se volverá a mostrar. Va en el header x-api-key del ESP32."
+}</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>MAC con formato inválido u otros campos fuera de rango.</td></tr>
+        <tr><td><code>404</code></td><td>La zona indicada no existe.</td></tr>
+        <tr><td><code>409</code></td><td>Ya existe un dispositivo activo con esa MAC.</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/dispositivos?zona_id=1</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Lista los dispositivos no eliminados, ordenados por id. <code>zona_id</code> es opcional.</p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">[ { "id": 3, "zona_id": 1, "nombre": "ESP32 Nave A", "mac": "24:6F:28:AB:CD:EF", "estado": "activo", … } ]</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/dispositivos/:id</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body"><p>Devuelve un objeto Dispositivo. <code>404</code> si no existe o está eliminado.</p></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/dispositivos/:id</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Actualización parcial con los mismos campos y validaciones que la creación. No regenera la api key. Devuelve el objeto Dispositivo actualizado; <code>409</code> si la nueva MAC ya está registrada.</p>
+<pre class="json">{ "intervalo_seg": 120, "estado": "mantenimiento" }</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m delete">DELETE</span><span class="ep-path">/dispositivos/:id</span><span class="ep-access"><span class="acc">admin</span></span></div>
+    <div class="ep-body"><p>Borrado lógico: marca el dispositivo como eliminado e <code>inactivo</code>, con lo que su api key deja de funcionar. Responde <code>204 No Content</code> sin cuerpo.</p></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/dispositivos/:id/cultivo</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Asigna un cultivo a la <strong>zona</strong> del dispositivo; afecta a todos los dispositivos de esa zona. Enviar <code>null</code> quita el cultivo.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{ "cultivo_id": 2 }</pre></div>
+        <div><h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">{ "dispositivo_id": 3, "zona_id": 1, "cultivo_id": 2 }</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>El dispositivo no pertenece a ninguna zona.</td></tr>
+        <tr><td><code>404</code></td><td>Dispositivo o cultivo inexistente.</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+</section>
+
+<!-- 10 MEDICIONES -->
+<section class="doc" id="mediciones">
+  <h2 class="sec"><span class="num">10</span>Mediciones</h2>
+  <p class="lead">Ingesta de lecturas desde el ESP32 y consulta del último valor de cada sensor. Al guardar lecturas se evalúan automáticamente los umbrales del cultivo y se generan o cierran alertas.</p>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 400" role="img" aria-label="Secuencia de POST /mediciones: autenticación por api key, validación de sensores, transacción en la base de datos, evaluación de alertas y evento SSE.">
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="d-arrow"/></marker></defs>
+      <rect x="40" y="14" width="130" height="34" class="d-box2"/><text x="105" y="36" text-anchor="middle" class="d-tb">ESP32</text>
+      <rect x="270" y="14" width="150" height="34" class="d-dark"/><text x="345" y="36" text-anchor="middle" class="d-dark-t" font-size="13" font-weight="600">MedicionesService</text>
+      <rect x="500" y="14" width="130" height="34" class="d-box2"/><text x="565" y="36" text-anchor="middle" class="d-tb">PostgreSQL</text>
+      <rect x="710" y="14" width="160" height="34" class="d-box2"/><text x="790" y="36" text-anchor="middle" class="d-tb">Alertas + SSE</text>
+      <line x1="105" y1="48" x2="105" y2="390" class="d-life"/>
+      <line x1="345" y1="48" x2="345" y2="390" class="d-life"/>
+      <line x1="565" y1="48" x2="565" y2="390" class="d-life"/>
+      <line x1="790" y1="48" x2="790" y2="390" class="d-life"/>
+
+      <line x1="105" y1="78" x2="343" y2="78" class="d-line" marker-end="url(#ar3)"/>
+      <text x="224" y="70" text-anchor="middle" class="d-tm">POST /mediciones · x-api-key</text>
+      <line x1="345" y1="108" x2="563" y2="108" class="d-line" marker-end="url(#ar3)"/>
+      <text x="455" y="100" text-anchor="middle" class="d-tm">1. valida hash de api key</text>
+      <line x1="345" y1="140" x2="563" y2="140" class="d-line" marker-end="url(#ar3)"/>
+      <text x="455" y="132" text-anchor="middle" class="d-tm">2. busca sensores por código</text>
+      <rect x="337" y="156" width="16" height="44" class="d-act"/>
+      <text x="363" y="174" class="d-ts">3. descarta: repetidos, sin sensor,</text>
+      <text x="363" y="190" class="d-ts">fuera de rango físico de la magnitud</text>
+      <rect x="555" y="214" width="20" height="74" class="d-act"/>
+      <line x1="345" y1="222" x2="553" y2="222" class="d-line" marker-end="url(#ar3)"/>
+      <text x="450" y="216" text-anchor="middle" class="d-tm">4. transacción</text>
+      <text x="583" y="234" class="d-ts">INSERT lectura</text>
+      <text x="583" y="252" class="d-ts">UPSERT lectura_actual</text>
+      <text x="583" y="270" class="d-ts">UPDATE ultima_conexion</text>
+      <line x1="345" y1="306" x2="788" y2="306" class="d-line" marker-end="url(#ar3)"/>
+      <text x="566" y="298" text-anchor="middle" class="d-tm">5. evaluar(lecturas, zona)</text>
+      <text x="800" y="326" class="d-ts">crea o cierra</text>
+      <text x="800" y="342" class="d-ts">alertas · emite</text>
+      <text x="800" y="358" class="d-ts">evento SSE</text>
+      <line x1="343" y1="368" x2="107" y2="368" class="d-dash" marker-end="url(#ar3)"/>
+      <text x="224" y="360" text-anchor="middle" class="d-tm">201 · guardadas, rechazadas, intervalo_seg</text>
+    </svg>
+    </div>
+    <figcaption><b>Figura 4.</b> Una petición con lecturas mixtas se acepta parcialmente: las válidas se guardan en una sola transacción y las inválidas vuelven en <code>rechazadas</code>. Un fallo en la evaluación de alertas se registra en el log y no anula las lecturas guardadas.</figcaption>
+  </figure>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/mediciones</span><span class="ep-access"><span class="acc key">x-api-key</span></span></div>
+    <div class="ep-body">
+      <p>Endpoint del ESP32. Recibe de 1 a 20 lecturas identificadas por el código del sensor. Los valores se redondean a 2 decimales. La respuesta incluye <code>intervalo_seg</code> para que el ESP32 ajuste su ciclo de envío.</p>
+      <h4>Cabeceras</h4>
+      <div class="tbl"><table><tbody><tr><td><code>x-api-key</code></td><td>Clave emitida al crear el dispositivo.</td></tr></tbody></table></div>
+      <h4>Cuerpo</h4>
+      <div class="tbl"><table><thead><tr><th>Campo</th><th>Tipo</th><th>Req.</th><th>Validación</th></tr></thead><tbody>
+        <tr><td><code>dispositivo_id</code></td><td>int</td><td>Sí</td><td>≥1</td></tr>
+        <tr><td><code>fecha_hora</code></td><td>ISO 8601</td><td>No</td><td>Si se omite, se usa la hora del servidor</td></tr>
+        <tr><td><code>lecturas</code></td><td>array</td><td>Sí</td><td>1 a 20 elementos</td></tr>
+        <tr><td><code>lecturas[].codigo</code></td><td>string</td><td>Sí</td><td>≤30, código del sensor (p. ej. <code>temp_aire</code>)</td></tr>
+        <tr><td><code>lecturas[].valor</code></td><td>number</td><td>Sí</td><td>Finito</td></tr>
+      </tbody></table></div>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{
+  "dispositivo_id": 3,
+  "fecha_hora": "2026-11-27T14:30:00Z",
+  "lecturas": [
+    { "codigo": "temp_aire", "valor": 27.456 },
+    { "codigo": "hum_aire",  "valor": 64.2 },
+    { "codigo": "hum_suelo", "valor": 180 }
+  ]
+}</pre></div>
+        <div><h4>Respuesta</h4><span class="status">201 Created</span>
+<pre class="json">{
+  "dispositivo_id": 3,
+  "fecha_hora": "2026-11-27T14:30:00.000Z",
+  "guardadas": 2,
+  "rechazadas": [
+    {
+      "codigo": "hum_suelo",
+      "motivo": "Valor fuera del rango físico (0 a 100 %)"
+    }
+  ],
+  "intervalo_seg": 60
+}</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>Ninguna lectura válida; el cuerpo incluye el arreglo <code>rechazadas</code>.</td></tr>
+        <tr><td><code>401</code></td><td>Dispositivo o api key inválidos.</td></tr>
+        <tr><td><code>403</code></td><td>El dispositivo está <code>inactivo</code> o en <code>mantenimiento</code>.</td></tr>
+      </tbody></table></div>
+<pre class="json">{
+  "message": "Ninguna lectura válida",
+  "rechazadas": [ { "codigo": "co2", "motivo": "Sensor no registrado o inactivo en este dispositivo" } ]
+}</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/mediciones/actual?dispositivo_id=3&amp;zona_id=1</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Último valor registrado de cada sensor (tabla <code>lectura_actual</code>), ordenado por dispositivo y sensor. Ambos filtros son opcionales. Pensado para el tablero en tiempo real.</p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">[
+  {
+    "sensor_id": 11,
+    "dispositivo_id": 3,
+    "dispositivo": "ESP32 Nave A",
+    "zona_id": 1,
+    "codigo": "temp_aire",
+    "magnitud_codigo": "temp_aire",
+    "magnitud": "Temperatura del aire",
+    "unidad": "°C",
+    "valor": 27.46,
+    "fecha_hora": "2026-11-27T14:30:00.000Z"
+  }
+]</pre>
+    </div>
+  </article>
+</section>
+
+<!-- 11 HISTORICO -->
+<section class="doc" id="historico">
+  <h2 class="sec"><span class="num">11</span>Histórico de mediciones</h2>
+  <p class="lead">Consultas sobre la tabla <code>lectura</code>. Comparten el prefijo <code>/mediciones</code>. El parámetro <code>variable</code> acepta el código del sensor o el de la magnitud.</p>
+
+  <h3>Filtros comunes</h3>
+  <div class="tbl"><table><thead><tr><th>Parámetro</th><th>Tipo</th><th>Descripción</th></tr></thead><tbody>
+    <tr><td><code>dispositivo_id</code></td><td>int ≥1</td><td>Filtra por dispositivo</td></tr>
+    <tr><td><code>zona_id</code></td><td>int ≥1</td><td>Filtra por zona</td></tr>
+    <tr><td><code>fecha_inicio</code></td><td>ISO 8601</td><td>Inclusivo. <code>2026-11-27</code> = inicio del día en <code>APP_TIMEZONE</code></td></tr>
+    <tr><td><code>fecha_fin</code></td><td>ISO 8601</td><td>Inclusivo. Una fecha sola cubre el día completo</td></tr>
+  </tbody></table></div>
+  <p><code>fecha_inicio</code> posterior a <code>fecha_fin</code> responde <code>400</code>.</p>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/mediciones</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Lecturas individuales, de la más reciente a la más antigua. Parámetros extra: <code>variable</code> (≤30) y <code>limite</code> (1–1000, por defecto 100). Sin rango de fechas no se aplica límite temporal.</p>
+      <p><code>GET /mediciones?zona_id=1&amp;variable=temp_aire&amp;fecha_inicio=2026-11-27&amp;limite=2</code></p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">[
+  { "id": 90412, "sensor_id": 11, "dispositivo_id": 3, "zona_id": 1, "codigo": "temp_aire",
+    "magnitud_codigo": "temp_aire", "unidad": "°C", "valor": 27.46, "fecha_hora": "2026-11-27T14:30:00.000Z" },
+  { "id": 90398, "sensor_id": 11, "dispositivo_id": 3, "zona_id": 1, "codigo": "temp_aire",
+    "magnitud_codigo": "temp_aire", "unidad": "°C", "valor": 27.1, "fecha_hora": "2026-11-27T14:29:00.000Z" }
+]</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/mediciones/grafica</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Serie de promedios agrupada por hora o por día, lista para graficar. <code>variable</code> es <strong>obligatoria</strong>. <code>intervalo</code>: <code>hora</code> (por defecto) o <code>dia</code>. Sin <code>fecha_inicio</code>, la ventana es de las últimas 24 horas (por hora) o 7 días (por día).</p>
+      <p><code>GET /mediciones/grafica?variable=temp_aire&amp;dispositivo_id=3&amp;intervalo=hora</code></p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">[
+  { "periodo": "2026-11-27T18:00:00.000Z", "valor": 24.8, "unidad": "°C", "muestras": 60 },
+  { "periodo": "2026-11-27T19:00:00.000Z", "valor": 26.13, "unidad": "°C", "muestras": 60 },
+  { "periodo": "2026-11-27T20:00:00.000Z", "valor": 27.02, "unidad": "°C", "muestras": 31 }
+]</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/mediciones/resumen</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Promedio, máximo, mínimo y número de muestras por periodo y por variable. <code>variable</code> opcional; <code>periodo</code>: <code>dia</code> (por defecto, ventana de 7 días) u <code>hora</code> (ventana de 24 horas).</p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">[
+  { "periodo": "2026-11-27T06:00:00.000Z", "variable": "hum_aire", "magnitud": "Humedad del aire",
+    "unidad": "%", "promedio": 63.4, "maximo": 71.2, "minimo": 55.9, "muestras": 864 },
+  { "periodo": "2026-11-27T06:00:00.000Z", "variable": "temp_aire", "magnitud": "Temperatura del aire",
+    "unidad": "°C", "promedio": 25.71, "maximo": 31.05, "minimo": 18.4, "muestras": 864 }
+]</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/mediciones/:id</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Detalle de una lectura. El id debe ser numérico (1 a 18 dígitos): otro formato responde <code>400 id inválido</code>; inexistente, <code>404</code>.</p>
+<pre class="json">{
+  "id": 90412, "sensor_id": 11, "dispositivo_id": 3, "dispositivo": "ESP32 Nave A", "zona_id": 1,
+  "codigo": "temp_aire", "magnitud_codigo": "temp_aire", "magnitud": "Temperatura del aire",
+  "unidad": "°C", "valor": 27.46, "fecha_hora": "2026-11-27T14:30:00.000Z"
+}</pre>
+    </div>
+  </article>
+</section>
+
+<!-- 12 RIEGO -->
+<section class="doc" id="riego">
+  <h2 class="sec"><span class="num">12</span>Riego</h2>
+  <p class="lead">Control de la bomba o válvula de cada dispositivo mediante una cola de comandos. El usuario crea el comando; el ESP32 lo recoge en su siguiente consulta y confirma si lo ejecutó. Se usa el primer actuador de tipo <code>bomba</code> o <code>valvula</code> del dispositivo.</p>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Máquina de estados de un comando de riego: pendiente, enviado, confirmado o fallido.">
+      <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="d-arrow"/></marker></defs>
+      <rect x="40" y="90" width="150" height="56" class="d-box2"/><text x="115" y="115" text-anchor="middle" class="d-tb">pendiente</text><text x="115" y="133" text-anchor="middle" class="d-ts">creado por el usuario</text>
+      <rect x="350" y="90" width="150" height="56" class="d-box2"/><text x="425" y="115" text-anchor="middle" class="d-tb">enviado</text><text x="425" y="133" text-anchor="middle" class="d-ts">entregado al ESP32</text>
+      <rect x="680" y="30" width="180" height="56" class="d-dark"/><text x="770" y="55" text-anchor="middle" class="d-dark-t" font-size="13" font-weight="600">confirmado</text><text x="770" y="73" text-anchor="middle" class="d-dark-t" font-size="11">actuador cambia de estado</text>
+      <rect x="680" y="150" width="180" height="56" class="d-box"/><text x="770" y="175" text-anchor="middle" class="d-tb">fallido</text><text x="770" y="193" text-anchor="middle" class="d-ts">actuador sin cambios</text>
+      <line x1="190" y1="118" x2="348" y2="118" class="d-line" marker-end="url(#ar4)"/>
+      <text x="269" y="108" text-anchor="middle" class="d-tm">GET …/comandos/pendiente</text>
+      <path d="M500 105 H590 V58 H678" class="d-line" marker-end="url(#ar4)"/>
+      <text x="595" y="50" text-anchor="middle" class="d-tm">ejecutado: true</text>
+      <path d="M500 131 H590 V178 H678" class="d-line" marker-end="url(#ar4)"/>
+      <text x="595" y="198" text-anchor="middle" class="d-tm">ejecutado: false</text>
+      <path d="M115 146 V232 H770 V208" class="d-dash" marker-end="url(#ar4)"/>
+      <text x="440" y="226" text-anchor="middle" class="d-tm">POST /riego/apagar anula los «encender» pendientes</text>
+    </svg>
+    </div>
+    <figcaption><b>Figura 5.</b> Ciclo de vida de un comando. El paso a <code>enviado</code> usa una actualización condicional, de modo que el mismo comando nunca se entrega dos veces. Solo un comando <code>enviado</code> puede confirmarse.</figcaption>
+  </figure>
+
+  <h3>Objeto Comando</h3>
+<pre class="json">{
+  "id": "128",
+  "dispositivo_id": 3,
+  "actuador_id": 5,
+  "accion": "encender",
+  "duracion_seg": 300,
+  "origen": "manual",
+  "estado": "pendiente",
+  "usuario_id": 7,
+  "creado_en": "2026-11-27T14:35:00.000Z",
+  "confirmado_en": null
+}</pre>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/riego/encender</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Encola un comando de encendido. <code>duracion_seg</code> (1–3600) es opcional e indica al ESP32 cuánto tiempo regar.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{ "dispositivo_id": 3, "duracion_seg": 300 }</pre></div>
+        <div><h4>Respuesta</h4><span class="status">201 Created</span>
+<pre class="json">Objeto Comando con "accion": "encender" y "estado": "pendiente"</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>404</code></td><td>Dispositivo inexistente, o sin actuador de riego (bomba o válvula).</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/riego/apagar</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Encola un comando de apagado y, en la misma transacción, marca como <code>fallido</code> los comandos de encendido que el ESP32 aún no recogió. Enviar <code>duracion_seg</code> aquí responde <code>400</code>.</p>
+<pre class="json">{ "dispositivo_id": 3 }</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/riego/estado?dispositivo_id=3</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Estado actual del actuador de riego, número de comandos pendientes y último comando. <code>dispositivo_id</code> es obligatorio.</p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">{
+  "dispositivo_id": 3,
+  "actuador_id": 5,
+  "nombre": "Bomba principal",
+  "estado": "encendido",
+  "comandos_pendientes": 0,
+  "ultimo_comando": {
+    "id": "128", "dispositivo_id": 3, "actuador_id": 5, "accion": "encender",
+    "duracion_seg": 300, "origen": "manual", "estado": "confirmado", "usuario_id": 7,
+    "creado_en": "2026-11-27T14:35:00.000Z", "confirmado_en": "2026-11-27T14:35:42.000Z"
+  }
+}</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/riego/historial?dispositivo_id=3&amp;limite=50</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body"><p>Comandos de riego del más reciente al más antiguo. Ambos parámetros opcionales; <code>limite</code> 1–200, por defecto 50. Devuelve un arreglo de objetos Comando.</p></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/dispositivos/:id/comandos/pendiente</span><span class="ep-access"><span class="acc key">x-api-key</span></span></div>
+    <div class="ep-body">
+      <p>Consulta periódica del ESP32. Registra la conexión, toma el comando pendiente más antiguo y lo marca como <code>enviado</code>.</p>
+      <div class="pair">
+        <div><h4>Sin comando</h4><span class="status">200 OK</span>
+<pre class="json">{ "hay_comando": false, "intervalo_seg": 60 }</pre></div>
+        <div><h4>Con comando</h4><span class="status">200 OK</span>
+<pre class="json">{
+  "hay_comando": true,
+  "intervalo_seg": 60,
+  "comando": {
+    "id": "128", "dispositivo_id": 3, "actuador_id": 5,
+    "accion": "encender", "duracion_seg": 300,
+    "origen": "manual", "estado": "enviado", …
+  }
+}</pre></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/riego/comandos/:id/confirmar</span><span class="ep-access"><span class="acc key">x-api-key</span></span></div>
+    <div class="ep-body">
+      <p>El ESP32 informa el resultado. Con <code>ejecutado: true</code> el comando pasa a <code>confirmado</code> y el actuador a <code>encendido</code> o <code>apagado</code>; con <code>false</code>, el comando pasa a <code>fallido</code>.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{ "ejecutado": true }</pre></div>
+        <div><h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">Objeto Comando con "estado": "confirmado"
+y "confirmado_en" con la hora del servidor</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>El comando no está en estado <code>enviado</code>.</td></tr>
+        <tr><td><code>401 / 403</code></td><td>Api key inválida o dispositivo no activo.</td></tr>
+        <tr><td><code>404</code></td><td>Comando no encontrado.</td></tr>
+        <tr><td><code>409</code></td><td>El comando ya fue confirmado (confirmación concurrente).</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+</section>
+
+<!-- 13 ALERTAS -->
+<section class="doc" id="alertas">
+  <h2 class="sec"><span class="num">13</span>Alertas</h2>
+  <p class="lead">Las alertas no se crean por API: las genera el backend al recibir mediciones. No existe <code>POST /alertas</code>.</p>
+
+  <h3>Regla de generación</h3>
+  <div class="tbl"><table><thead><tr><th>Condición de la lectura</th><th>Acción</th></tr></thead><tbody>
+    <tr><td>Valor &lt; mínimo del umbral</td><td>Crea alerta <code>umbral_minimo</code>, salvo que ya exista una pendiente del mismo tipo para ese sensor.</td></tr>
+    <tr><td>Valor &gt; máximo del umbral</td><td>Crea alerta <code>umbral_maximo</code>, con la misma regla de no duplicar.</td></tr>
+    <tr><td>Desviación &gt; 25 % del ancho del rango</td><td>Nivel <code>critica</code>; en otro caso <code>advertencia</code>.</td></tr>
+    <tr><td>Valor dentro del rango</td><td>Cierra automáticamente las alertas pendientes del sensor (<code>cerradaAutomaticamente: true</code>).</td></tr>
+    <tr><td>Zona sin cultivo o magnitud sin umbral</td><td>No se evalúa.</td></tr>
+  </tbody></table></div>
+  <p>Ejemplo: tomate con temperatura de 18 a 28 °C (ancho 10). Una lectura de 31.5 °C se desvía 3.5 °C, más de 2.5, así que la alerta es <code>critica</code>.</p>
+
+  <h3>Objeto Alerta</h3>
+<pre class="json">{
+  "id": "552",
+  "tipo": "umbral_maximo",
+  "nivel": "critica",
+  "mensaje": "temp_aire: 31.5 por encima del máximo (28)",
+  "valor": 31.5,
+  "limite": 28,
+  "fechaHora": "2026-11-27T15:10:00.000Z",
+  "atendida": false,
+  "atendidaEn": null,
+  "atendidaPor": null,
+  "cerradaAutomaticamente": false,
+  "zona": { "id": 1, "nombre": "Nave A" },
+  "sensor": {
+    "id": 11,
+    "codigo": "temp_aire",
+    "magnitud": { "codigo": "temp_aire", "nombre": "Temperatura del aire", "unidad": "°C" }
+  }
+}</pre>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/alertas</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Lista paginada por cursor, de la más reciente a la más antigua. Para la página siguiente, enviar el <code>siguienteCursor</code> recibido como <code>cursor</code>; cuando es <code>null</code> no hay más resultados.</p>
+      <h4>Parámetros de consulta</h4>
+      <div class="tbl"><table><thead><tr><th>Parámetro</th><th>Tipo</th><th>Descripción</th></tr></thead><tbody>
+        <tr><td><code>atendida</code></td><td>true | false</td><td>Estado de atención</td></tr>
+        <tr><td><code>nivel</code></td><td>enum</td><td><code>info</code> | <code>advertencia</code> | <code>critica</code></td></tr>
+        <tr><td><code>tipo</code></td><td>enum</td><td>Tipo de alerta</td></tr>
+        <tr><td><code>zonaId</code>, <code>sensorId</code></td><td>int ≥1</td><td>Filtros por zona o sensor</td></tr>
+        <tr><td><code>desde</code>, <code>hasta</code></td><td>ISO 8601</td><td>Rango máximo de 90 días</td></tr>
+        <tr><td><code>cursor</code></td><td>string numérico</td><td>Id de la última alerta de la página anterior</td></tr>
+        <tr><td><code>limite</code></td><td>int 1–100</td><td>Por defecto 20</td></tr>
+      </tbody></table></div>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">{
+  "datos": [ { "id": "552", "tipo": "umbral_maximo", "nivel": "critica", … } ],
+  "siguienteCursor": "533"
+}</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/alertas/resumen</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Totales de alertas pendientes (no atendidas), por nivel y por zona.</p>
+<pre class="json">{
+  "pendientes": 5,
+  "porNivel": { "info": 0, "advertencia": 3, "critica": 2 },
+  "porZona": [
+    { "zonaId": 1, "zona": "Nave A", "total": 4 },
+    { "zonaId": 2, "zona": "Nave B", "total": 1 }
+  ]
+}</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/alertas/stream</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Canal Server-Sent Events (<code>text/event-stream</code>). Solo transmite ids; el cliente obtiene el detalle con <code>GET /alertas/:id</code>. Cada 25 segundos se envía un <code>ping</code> para mantener viva la conexión.</p>
+<pre>event: nueva
+data: {"alertaId":"552"}
+
+event: atendida
+data: {"alertaId":"552"}
+
+event: eliminada
+data: {"alertaId":"540"}
+
+event: ping
+data: {}</pre>
+      <div class="note"><strong>Cliente web.</strong> Como <code>EventSource</code> no puede enviar cabeceras, esta ruta acepta el token en la URL: <code>new EventSource(BASE_URL + "/alertas/stream?token=" + token)</code>. Ninguna otra ruta acepta el token por query. Si el token expira, la conexión responde <code>401</code> y hay que reabrirla con un token nuevo.</div>
+      <div class="note"><strong>Escalado.</strong> El bus de eventos vive en memoria del proceso. Con más de una instancia del backend, cada cliente solo recibe los eventos de su instancia.</div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/alertas/atender</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Marca varias alertas como atendidas por el usuario actual (1 a 100 ids únicos). Solo cambia las que siguen pendientes; el resto aparece en <code>omitidas</code>.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{ "ids": ["552", "549", "540"] }</pre></div>
+        <div><h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">{ "atendidas": ["552", "549"], "omitidas": ["540"] }</pre></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/alertas/:id</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body"><p>Devuelve un objeto Alerta. <code>400</code> si el id no es numérico, <code>404</code> si no existe.</p></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/alertas/:id/atender</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Atiende una alerta. Es idempotente: repetir la llamada no cambia la fecha ni el usuario que la atendió, y solo la primera emite el evento SSE.</p>
+      <h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">{
+  "id": "552", "atendida": true, "atendidaEn": "2026-11-27T15:22:04.000Z",
+  "atendidaPor": { "id": 7, "nombre": "Ana López" },
+  "cerradaAutomaticamente": false, …
+}</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m delete">DELETE</span><span class="ep-path">/alertas/:id</span><span class="ep-access"><span class="acc">admin</span></span></div>
+    <div class="ep-body"><p>Borrado lógico de una alerta y evento SSE <code>eliminada</code>. Responde <code>204 No Content</code>; <code>404</code> si no existe o ya estaba eliminada.</p></div>
+  </article>
+</section>
+
+<!-- 14 CULTIVOS -->
+<section class="doc" id="cultivos">
+  <h2 class="sec"><span class="num">14</span>Cultivos y umbrales</h2>
+  <p class="lead">Catálogo de cultivos con sus rangos aceptables por variable. Los umbrales son la base de la evaluación de alertas.</p>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m post">POST</span><span class="ep-path">/cultivos</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Crea un cultivo. El nombre (≤60) es único sin distinguir mayúsculas; si ya existe responde <code>409</code>.</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{ "nombre": "Tomate saladette" }</pre></div>
+        <div><h4>Respuesta</h4><span class="status">201 Created</span>
+<pre class="json">{
+  "id": 2,
+  "nombre": "Tomate saladette",
+  "creadoPor": 7,
+  "creadoEn": "2026-11-27T15:30:00.000Z",
+  "editadoPor": null,
+  "editadoEn": null,
+  "eliminado": false
+}</pre></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/cultivos</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body"><p>Lista los cultivos no eliminados en orden alfabético. Arreglo de objetos con la forma de la respuesta anterior.</p></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/cultivos/:id</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+      <p>Cultivo con sus umbrales vigentes, ordenados por variable.</p>
+<pre class="json">{
+  "id": 2,
+  "nombre": "Tomate saladette",
+  "creadoPor": 7, "creadoEn": "2026-11-27T15:30:00.000Z",
+  "editadoPor": null, "editadoEn": null, "eliminado": false,
+  "umbrales": [
+    { "variable": "hum_aire",  "minimo": 60, "maximo": 85 },
+    { "variable": "hum_suelo", "minimo": 40, "maximo": 70 },
+    { "variable": "temp_aire", "minimo": 18, "maximo": 28 }
+  ]
+}</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m patch">PATCH</span><span class="ep-path">/cultivos/:id</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body"><p>Renombra el cultivo. Cuerpo: <code>{ "nombre": "Tomate bola" }</code>. Devuelve el cultivo actualizado; <code>409</code> si el nombre ya existe.</p></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m delete">DELETE</span><span class="ep-path">/cultivos/:id</span><span class="ep-access"><span class="acc">admin</span></span></div>
+    <div class="ep-body"><p>Borrado lógico. Responde <code>204</code>. Si alguna zona tiene asignado el cultivo, responde <code>409</code>: «No se puede eliminar: N zona(s) tienen asignado este cultivo. Desasígnalo primero.»</p></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m get">GET</span><span class="ep-path">/cultivos/:id/umbrales</span><span class="ep-access"><span class="acc">JWT</span></span></div>
+    <div class="ep-body">
+<pre class="json">[
+  { "variable": "hum_aire",  "minimo": 60, "maximo": 85 },
+  { "variable": "temp_aire", "minimo": 18, "maximo": 28 }
+]</pre>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-head"><span class="m put">PUT</span><span class="ep-path">/cultivos/:id/umbrales</span><span class="ep-access"><span class="acc">admin</span><span class="acc">operador</span></span></div>
+    <div class="ep-body">
+      <p>Reemplaza el conjunto completo de umbrales en una transacción: crea o actualiza los enviados y da de baja los que no aparecen. <code>variable</code> es el código de la magnitud (<code>temp_aire</code>, <code>hum_aire</code>, <code>hum_suelo</code>, <code>luz</code>, <code>temp_suelo</code>…).</p>
+      <div class="pair">
+        <div><h4>Petición</h4>
+<pre class="json">{
+  "umbrales": [
+    { "variable": "temp_aire", "minimo": 18, "maximo": 28 },
+    { "variable": "hum_aire",  "minimo": 60, "maximo": 85 }
+  ]
+}</pre></div>
+        <div><h4>Respuesta</h4><span class="status">200 OK</span>
+<pre class="json">[
+  { "variable": "hum_aire",  "minimo": 60, "maximo": 85 },
+  { "variable": "temp_aire", "minimo": 18, "maximo": 28 }
+]</pre></div>
+      </div>
+      <h4>Errores</h4>
+      <div class="tbl"><table><tbody>
+        <tr><td><code>400</code></td><td>Variable repetida, mínimo mayor que máximo, o variable desconocida.</td></tr>
+        <tr><td><code>404</code></td><td>Cultivo inexistente.</td></tr>
+      </tbody></table></div>
+    </div>
+  </article>
+</section>
+
+<!-- 15 ERRORES -->
+<section class="doc" id="errores">
+  <h2 class="sec"><span class="num">15</span>Formato de errores</h2>
+  <p class="lead">NestJS devuelve los errores con una estructura uniforme. Los errores de validación de DTO traen <code>message</code> como arreglo.</p>
+  <div class="pair">
+    <div><h4 style="font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Error de negocio</h4>
+<pre class="json">{
+  "statusCode": 404,
+  "message": "Dispositivo 99 no encontrado",
+  "error": "Not Found"
+}</pre></div>
+    <div><h4 style="font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Error de validación</h4>
+<pre class="json">{
+  "statusCode": 400,
+  "message": [
+    "mac debe tener el formato AA:BB:CC:DD:EE:FF",
+    "intervalo_seg must not be less than 5"
+  ],
+  "error": "Bad Request"
+}</pre></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Código</th><th>Significado en esta API</th></tr></thead>
+    <tbody class="num-col">
+      <tr><td><code>200</code> / <code>201</code></td><td>Éxito. Los <code>POST</code> devuelven 201, salvo <code>POST /alertas/atender</code> (200).</td></tr>
+      <tr><td><code>204</code></td><td>Eliminación correcta, sin cuerpo.</td></tr>
+      <tr><td><code>400</code></td><td>Validación de DTO, regla de negocio o id con formato inválido.</td></tr>
+      <tr><td><code>401</code></td><td>Token ausente, inválido o expirado; usuario desactivado o eliminado; api key inválida; credenciales incorrectas.</td></tr>
+      <tr><td><code>403</code></td><td>Rol sin permiso, o dispositivo no activo.</td></tr>
+      <tr><td><code>404</code></td><td>Recurso inexistente o eliminado.</td></tr>
+      <tr><td><code>409</code></td><td>Conflicto de unicidad (MAC, nombre de cultivo) o de concurrencia.</td></tr>
+      <tr><td><code>500</code></td><td>Error no controlado o base de datos no disponible.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</main>
+</div></div>
+
+<footer class="wrap"><div class="inner footer">Documentación generada a partir del código fuente del repositorio <code>invernadero_backend</code> (rama <code>main</code>, a partir del commit 9e47ffd con las correcciones de seguridad y roles) · 27 de noviembre de 2026.</div></footer>
+
+<script>
+// Resaltado sencillo de JSON en los bloques marcados como .json
+document.querySelectorAll('pre.json').forEach(function (pre) {
+  var t = pre.textContent.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  t = t.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g, function (m, str, colon, lit, num) {
+    if (str) return colon ? '<span class="k">' + str + '</span>' + colon : '<span class="s">' + str + '</span>';
+    if (lit) return '<span class="l">' + lit + '</span>';
+    return '<span class="n2">' + num + '</span>';
+  });
+  pre.innerHTML = t;
+});
+</script>

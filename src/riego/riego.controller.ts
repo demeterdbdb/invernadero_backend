@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Headers, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { Public } from '../auth/decorators/public.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { UsuarioActual, type UsuarioSesion } from '../common/usuario-actual.decorator.js';
+import { RolEnum } from '../usuarios/entities/usuario.entity.js';
 import { ConfirmarComandoDto, CrearComandoDto, HistorialQueryDto } from './dto/crear-comando.dto.js';
 import { AccionComando } from './entities/comando.entity.js';
 import { RiegoService } from './riego.service.js';
@@ -10,13 +12,16 @@ export class RiegoController {
   constructor(private readonly riegoService: RiegoService) {}
 
   // ─── Rutas para usuarios: requieren sesión (JwtAuthGuard global) ───
+  // Operar la bomba: admin u operador. Consultar: cualquier rol.
 
   @Post('riego/encender')
+  @Roles(RolEnum.ADMIN, RolEnum.OPERADOR)
   encender(@Body() dto: CrearComandoDto, @UsuarioActual() usuario: UsuarioSesion) {
     return this.riegoService.crearComando(AccionComando.ENCENDER, dto, usuario);
   }
 
   @Post('riego/apagar')
+  @Roles(RolEnum.ADMIN, RolEnum.OPERADOR)
   apagar(@Body() dto: CrearComandoDto, @UsuarioActual() usuario: UsuarioSesion) {
     return this.riegoService.crearComando(AccionComando.APAGAR, dto, usuario);
   }

@@ -1,15 +1,10 @@
-import {RolEnum} from '../entities/usuario.entity.js';
+import { PartialType } from '@nestjs/mapped-types';
+import { IsBoolean, IsOptional } from 'class-validator';
+import { CreateUsuarioDto } from './create-usuario.dto.js';
 
-export class UpdateUsuarioDto {
-    nombre: string;
-    correo: string;
-    password_hash: string;
-    rol?: RolEnum;
-    activo: boolean;
-    editado_por: number;
-    editado_en: Date;
-}
-
-export class EliminarUsuarioDto {
-    eliminado:boolean;
+// editado_por y editado_en los pone el servidor con el usuario de la sesión.
+export class UpdateUsuarioDto extends PartialType(CreateUsuarioDto) {
+    @IsOptional()
+    @IsBoolean()
+    activo?: boolean;
 }

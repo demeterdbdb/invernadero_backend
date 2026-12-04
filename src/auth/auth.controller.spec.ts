@@ -1,20 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { describe, expect, it } from 'vitest';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthController', () => {
-  let controller: AuthController;
-
-  beforeEach(async () => {
+  it('se crea con el servicio inyectado', async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [AuthService],
+      providers: [{ provide: AuthService, useValue: {} }],
     }).compile();
-
-    controller = module.get<AuthController>(AuthController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+    expect(module.get(AuthController)).toBeDefined();
   });
 });
