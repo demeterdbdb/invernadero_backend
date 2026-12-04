@@ -15,11 +15,13 @@ export class AppController {
     return this.appService.getHello();
   }
 
-  // Health check para Render: público y sin datos sensibles.
+  // Health check para Render y para el keep-alive: público y sin datos sensibles.
+  // Lee una tabla real (no solo SELECT 1) para que Supabase registre actividad
+  // en la base de datos y no pause el proyecto.
   @Public()
   @Get('health')
   async health() {
-    await this.dataSource.query('SELECT 1');
-    return { status: 'ok' };
+    await this.dataSource.query('SELECT 1 FROM usuario LIMIT 1');
+    return { status: 'ok', hora: new Date().toISOString() };
   }
 }

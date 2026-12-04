@@ -1,0 +1,38 @@
+# Respaldo del keep-alive interno (src/keep-alive): si el servicio de Render llegara
+# a dormirse, este ping lo despierta y, al responder /health, también genera
+# actividad en Supabase para que no pause el proyecto.
+#
+# Configuración (una sola vez):
+#   GitHub → Settings → Secrets and variables → Actions → pestaña "Variables"
+#   → New repository variable:  RENDER_URL = https://<tu-servicio>.onrender.com
+#
+# Notas:
+# - GitHub puede retrasar los cron varios minutos; por eso el ping principal es el
+#   interno de la app y este es solo de respaldo.
+# - En repos públicos GitHub desactiva los workflows programados tras 60 días sin
+#   commits; si pasa, se reactiva en la pestaña Actions.
+name: Keep alive
+
+on:
+  schedule:
+    - cron: '*/14 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /health
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
+        run: |
+          if [ -z "$RENDER_URL" ]; then
+            echo "::warning::Falta la variable RENDER_URL (Settings → Secrets and variables → Actions → Variables)"
+            exit 0
+          fi
+          # Un servicio dormido tarda ~1 min en arrancar: reintentos con tiempo amplio.
+          curl --fail --silent --show-error \
+               --max-time 120 --retry 3 --retry-delay 20 --retry-all-errors \
+               "${RENDER_URL%/}/health"
+          echo

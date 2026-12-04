@@ -30,6 +30,10 @@ services:
       # Render genera un secreto aleatorio para firmar los JWT.
       - key: JWT_SECRET
         generateValue: true
+      # Keep-alive interno: ping a RENDER_EXTERNAL_URL/health (Render define esa
+      # variable solo). Minutos entre pings; debe ser menor a 15.
+      - key: KEEP_ALIVE_MIN
+        value: "10"
       # Opcional: dominio(s) del frontend separados por coma. Vacío = cualquiera.
       - key: CORS_ORIGIN
         sync: false

@@ -11,6 +11,7 @@ import { AlertasModule } from './alertas/alertas.module.js';
 import { CultivosModule } from './cultivos/cultivos.module.js';
 import { DispositivosModule } from './dispositivos/dispositivos.module.js';
 import { HistoricoModule } from './historico/historico.module.js';
+import { KeepAliveModule } from './keep-alive/keep-alive.module.js';
 import { MedicionesModule } from './mediciones/mediciones.module.js';
 import { RiegoModule } from './riego/riego.module.js';
 import { UsuariosModule } from './usuarios/usuarios.module.js';
@@ -62,6 +63,8 @@ import { UsuariosModule } from './usuarios/usuarios.module.js';
     RiegoModule,
     AlertasModule,
     CultivosModule,
+    // Ping periódico a /health para que Render y Supabase no se duerman.
+    KeepAliveModule,
   ],
   controllers: [AppController],
   providers: [
