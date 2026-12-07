@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import type { UsuarioSesion } from '../common/usuario-actual.decorator.js';
 import { DispositivosService } from '../dispositivos/dispositivos.service.js';
 import { CrearComandoDto } from './dto/crear-comando.dto.js';
@@ -13,11 +13,10 @@ import { AccionComando, ComandoActuador, EstadoComando, OrigenComando } from './
 export const CADUCIDAD_ENCENDER_SEG = 60;
 // Un comando entregado ('enviado') sin confirmación en este tiempo se marca fallido para no bloquear.
 export const CADUCIDAD_ENVIADO_SEG = 120;
-// Holgura del estado lógico "encendido" tras confirmar un pulso.
-const MARGEN_PULSO_SEG = 3;
-// 5 s = pulso máximo del firmware V3.3 (MAX_PULSO_MS). Tope absoluto configurable: 30 s.
+// 5 s = pulso máximo del firmware V3.3/V3.3.2 (MAX_PULSO_MS): rechaza cualquier duración mayor.
+// RIEGO_DURACION_MAX_SEG solo puede bajarlo (1..5).
 const DURACION_MAX_POR_DEFECTO = 5;
-const DURACION_MAX_TOPE = 30;
+const DURACION_MAX_TOPE = 5;
 
 @Injectable()
 export class RiegoService {
@@ -87,6 +86,18 @@ export class RiegoService {
           { actuadorId: bomba.id, accion: AccionComando.ENCENDER, estado: EstadoComando.PENDIENTE },
           { estado: EstadoComando.FALLIDO, editadoPor: usuario?.id ?? null, editadoEn: new Date() },
         );
+        // Si ya hay un "apagar" por entregar, no se encola otro: pulsar Apagar varias veces (o con el
+        // ESP32 desconectado) llenaría el diario de 16 órdenes del firmware.
+        const yaPendiente = await m.findOne(ComandoActuador, {
+          where: {
+            actuadorId: bomba.id,
+            accion: AccionComando.APAGAR,
+            estado: EstadoComando.PENDIENTE,
+            eliminado: false,
+          },
+          order: { creadoEn: 'ASC', id: 'ASC' },
+        });
+        if (yaPendiente) return yaPendiente;
       }
       return m.save(
         m.create(ComandoActuador, {
@@ -118,7 +129,10 @@ export class RiegoService {
       dispositivo_id: dispositivoId,
       actuador_id: bomba.id,
       nombre: bomba.nombre,
-      estado: await this.estadoLogico(bomba.id),
+      // Sin realimentación física. El firmware V3.3.x confirma un "encender" al TERMINAR el pulso
+      // (la bomba ya está apagada) y toda confirmación deja la fila en 'apagado'. Solo mientras el
+      // último "encender" está 'enviado' (ultimo_comando) puede haber un pulso de ≤ duracion_max_seg.
+      estado: bomba.estado,
       duracion_max_seg: this.duracionMaxSeg,
       caducidad_seg: CADUCIDAD_ENCENDER_SEG,
       comandos_pendientes: pendientes,
@@ -183,37 +197,39 @@ export class RiegoService {
     const dispositivoId = comando.actuador.dispositivoId;
     await this.dispositivos.autenticarDispositivo(dispositivoId, apiKey);
 
-    if (comando.estado !== EstadoComando.ENVIADO) {
-      throw new BadRequestException(`El comando está en estado '${comando.estado}', no se puede confirmar`);
+    if (comando.estado === EstadoComando.PENDIENTE) {
+      throw new BadRequestException('El comando aún no se entregó al ESP32, no se puede confirmar');
     }
 
+    // Idempotente: el firmware reintenta el PATCH hasta recibir 2xx y no libera ese hueco de su diario
+    // (16, en NVS) hasta entonces. Un comando ya final se responde 200 sin cambios. Solo se registra
+    // el resultado si está 'enviado' o si caducó en 'enviado' sin confirmación (fallido sin
+    // confirmado_en): la confirmación tardía es la verdad que reporta el ESP32.
     const ahora = new Date();
-    const nuevoEstado = ejecutado ? EstadoComando.CONFIRMADO : EstadoComando.FALLIDO;
-
     await this.dataSource.transaction(async (m) => {
-      const r = await m.update(
-        ComandoActuador,
-        { id: comando.id, estado: EstadoComando.ENVIADO },
-        { estado: nuevoEstado, confirmadoEn: ahora, editadoEn: ahora },
-      );
-      if (!r.affected) throw new ConflictException('El comando ya fue confirmado');
-
-      if (ejecutado) {
-        await m.update(
-          Actuador,
-          { id: comando.actuadorId },
-          {
-            estado: comando.accion === AccionComando.ENCENDER ? EstadoActuador.ENCENDIDO : EstadoActuador.APAGADO,
-            editadoEn: ahora,
-          },
-        );
+      const r = await m
+        .createQueryBuilder()
+        .update(ComandoActuador)
+        .set({
+          estado: ejecutado ? EstadoComando.CONFIRMADO : EstadoComando.FALLIDO,
+          confirmadoEn: ahora,
+          editadoEn: ahora,
+        })
+        .where('id = :id AND confirmado_en IS NULL AND estado IN (:...estados)', {
+          id: comando.id,
+          estados: [EstadoComando.ENVIADO, EstadoComando.FALLIDO],
+        })
+        .execute();
+      // Tras cualquier confirmación la bomba está apagada: un "encender" se confirma (true o false)
+      // cuando el pulso ya terminó, se interrumpió o se rechazó.
+      if (r.affected) {
+        await m.update(Actuador, { id: comando.actuadorId }, { estado: EstadoActuador.APAGADO, editadoEn: ahora });
       }
     });
 
     await this.dispositivos.registrarConexion(dispositivoId);
-    comando.estado = nuevoEstado;
-    comando.confirmadoEn = ahora;
-    return this.aRespuesta(comando, dispositivoId);
+    const actual = await this.comandos.findOneByOrFail({ id: comando.id });
+    return this.aRespuesta(actual, dispositivoId);
   }
 
   // La BD no tiene estado 'caducado' ni 'cancelado': se marcan como 'fallido'.
@@ -238,20 +254,6 @@ export class RiegoService {
       );
     if (actuadorId !== undefined) qb.andWhere('actuador_id = :actuadorId', { actuadorId });
     await qb.execute();
-  }
-
-  // Estado lógico (no hay realimentación física): "encendido" solo mientras la ventana del último
-  // "encender" confirmado sigue abierta y no hay un "apagar" confirmado después.
-  private async estadoLogico(actuadorId: number): Promise<EstadoActuador> {
-    const c = await this.comandos.findOne({
-      where: { actuadorId, estado: EstadoComando.CONFIRMADO, confirmadoEn: Not(IsNull()), eliminado: false },
-      order: { confirmadoEn: 'DESC', id: 'DESC' },
-    });
-    const abierta =
-      c?.accion === AccionComando.ENCENDER &&
-      c.duracionSeg !== null &&
-      Date.now() < c.confirmadoEn!.getTime() + (c.duracionSeg + MARGEN_PULSO_SEG) * 1000;
-    return abierta ? EstadoActuador.ENCENDIDO : EstadoActuador.APAGADO;
   }
 
   private leerDuracionMax(valor: string | undefined): number {

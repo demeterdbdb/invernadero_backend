@@ -4,6 +4,7 @@
 //   E2E_DATABASE_URL=postgresql://postgres:<clave>@127.0.0.1:55432/invernadero_fix_e2e pnpm test:e2e
 //
 // La prueba crea el esquema con DB_SYNC=true y BORRA los datos de esa base.
+// Con E2E_REQUIRED=1 la suite FALLA (en vez de omitirse) si E2E_DATABASE_URL falta o no es local.
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
@@ -34,6 +35,16 @@ function firmwareV33(status: number, body: any): Interpretacion {
   return Number.isInteger(seg) && seg >= 1 && seg <= 5 ? 'ENCENDER' : 'invalido';
 }
 
+// La protección se mantiene, pero una suite omitida no debe parecer una prueba superada.
+if (!esLocal) {
+  const motivo =
+    'Suite e2e de riego OMITIDA: E2E_DATABASE_URL falta o no apunta a una base local *_e2e ' +
+    '(127.0.0.1/localhost). No se verificó el contrato del ESP32.';
+  if (process.env.E2E_REQUIRED === '1') throw new Error(motivo);
+  // console.warn no se ve en un archivo omitido: se escribe directo a stderr.
+  process.stderr.write(`[AVISO] ${motivo}\n`);
+}
+
 describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
   let app: INestApplication;
   let bd: DataSource;
@@ -54,6 +65,9 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
   const estado = async () => (await comoAdmin(http.get('/riego/estado?dispositivo_id=2'))).body;
   const estadoBD = async (id: string) =>
     (await bd.query('SELECT estado FROM comando_actuador WHERE id = $1', [id]))[0].estado;
+  const filaBD = async (id: string) =>
+    (await bd.query('SELECT estado, confirmado_en FROM comando_actuador WHERE id = $1', [id]))[0];
+  const estadoBomba = async () => (await bd.query('SELECT estado FROM actuador WHERE id = 1'))[0].estado;
 
   beforeAll(async () => {
     delete process.env.RIEGO_DURACION_MAX_SEG; // se prueba el valor por defecto (5)
@@ -205,7 +219,11 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
     });
 
     it('la web sigue leyendo minúsculas en /riego/estado y /riego/historial', async () => {
-      expect((await estado()).ultimo_comando).toMatchObject({ id, accion: 'encender', estado: 'enviado' });
+      // Entregado y sin confirmar: el backend no afirma que la bomba esté encendida.
+      expect(await estado()).toMatchObject({
+        estado: 'apagado',
+        ultimo_comando: { id, accion: 'encender', estado: 'enviado' },
+      });
       const h = await comoAdmin(http.get('/riego/historial?dispositivo_id=2'));
       expect(h.status).toBe(200);
       expect(h.body[0]).toMatchObject({ id, accion: 'encender' });
@@ -217,21 +235,24 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       expect(await estadoBD(id)).toBe('enviado');
     });
 
-    it('confirmado (ejecutado:true) → confirmado y estado lógico encendido dentro de la ventana', async () => {
+    it('confirmado (ejecutado:true = pulso terminado) → confirmado y la bomba queda apagada', async () => {
+      await bd.query(`UPDATE actuador SET estado = 'encendido' WHERE id = 1`); // aunque la fila dijera otra cosa
       const r = await confirmar(id, true, key2);
       expect(r.status).toBe(200);
       expect(r.body).toMatchObject({ id, estado: 'confirmado', accion: 'encender' });
-      expect((await estado()).estado).toBe('encendido');
+      expect(r.body.confirmado_en).toBeTruthy();
+      expect((await estado()).estado).toBe('apagado');
+      expect(await estadoBomba()).toBe('apagado');
     });
 
-    it('confirmación duplicada → 400', async () => {
-      const r = await confirmar(id, true, key2);
-      expect(r.status).toBe(400);
-      expect(await estadoBD(id)).toBe('confirmado');
-    });
-
-    it('al cerrarse la ventana del pulso el estado vuelve a apagado', async () => {
-      await bd.query(`UPDATE comando_actuador SET confirmado_en = now() - interval '30 seconds' WHERE id = $1`, [id]);
+    it('confirmación repetida (reintento del firmware) → 200 sin cambiar nada', async () => {
+      const antes = await filaBD(id);
+      for (const ejecutado of [true, false]) {
+        const r = await confirmar(id, ejecutado, key2);
+        expect(r.status).toBe(200);
+        expect(r.body).toMatchObject({ id, estado: 'confirmado' });
+      }
+      expect(await filaBD(id)).toEqual(antes);
       expect((await estado()).estado).toBe('apagado');
     });
 
@@ -249,7 +270,11 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       const r = await confirmar(c.body.id, false, key2);
       expect(r.status).toBe(200);
       expect(r.body.estado).toBe('fallido');
-      expect((await confirmar(c.body.id, false, key2)).status).toBe(400);
+      const antes = await filaBD(c.body.id);
+      const repetida = await confirmar(c.body.id, true, key2);
+      expect(repetida.status).toBe(200);
+      expect(repetida.body.estado).toBe('fallido');
+      expect(await filaBD(c.body.id)).toEqual(antes);
       expect((await estado()).estado).toBe('apagado');
     });
   });
@@ -273,17 +298,53 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       expect((await confirmar(a.body.id, true, key2)).body.estado).toBe('confirmado');
     });
 
-    it('apagar se acepta aunque haya un encender enviado y cierra el estado lógico', async () => {
+    it('apagar se entrega en la siguiente consulta aunque el encender esté enviado y sin confirmar', async () => {
       const e = await encender({ dispositivo_id: 2, duracion_seg: 5 });
-      await pendiente(2, key2);
-      await confirmar(e.body.id, true, key2);
-      expect((await estado()).estado).toBe('encendido');
+      expect(firmwareV33(200, (await pendiente(2, key2)).body)).toBe('ENCENDER');
+      expect(await estadoBD(e.body.id)).toBe('enviado'); // pulso en curso en el ESP32, sin ack
 
       const a = await apagar();
       expect(a.status).toBe(201);
-      await pendiente(2, key2);
-      await confirmar(a.body.id, true, key2);
+      const r = await pendiente(2, key2);
+      expect(r.body.comando).toMatchObject({ id: a.body.id, accion: 'APAGAR' });
+      expect(firmwareV33(r.status, r.body)).toBe('APAGAR');
+
+      // El APAGAR interrumpe el pulso: el firmware confirma el ENCENDER false y el APAGAR true.
+      expect((await confirmar(e.body.id, false, key2)).body.estado).toBe('fallido');
+      expect((await confirmar(a.body.id, true, key2)).body.estado).toBe('confirmado');
       expect((await estado()).estado).toBe('apagado');
+    });
+
+    it('acks desordenados: un encender true que llega después del apagar no deja la bomba encendida', async () => {
+      const e = await encender({ dispositivo_id: 2, duracion_seg: 3 });
+      await pendiente(2, key2);
+      const a = await apagar();
+      await pendiente(2, key2);
+      expect((await confirmar(a.body.id, true, key2)).status).toBe(200);
+      expect((await confirmar(e.body.id, true, key2)).body.estado).toBe('confirmado');
+      expect((await estado()).estado).toBe('apagado');
+      expect(await estadoBomba()).toBe('apagado');
+    });
+
+    it('pulsar apagar varias veces deja un solo apagar por entregar', async () => {
+      const a1 = await apagar();
+      const a2 = await apagar();
+      const a3 = await apagar();
+      expect([a1.status, a2.status, a3.status]).toEqual([201, 201, 201]);
+      expect(a2.body.id).toBe(a1.body.id);
+      expect(a3.body.id).toBe(a1.body.id);
+      const n = await bd.query(`SELECT count(*) FROM comando_actuador WHERE accion = 'apagar' AND estado = 'pendiente'`);
+      expect(Number(n[0].count)).toBe(1);
+
+      // Un encender creado después y un nuevo apagar: el encender se anula y se reutiliza el mismo apagar.
+      const e = await encender({ dispositivo_id: 2, duracion_seg: 2 });
+      expect((await apagar()).body.id).toBe(a1.body.id);
+      expect(await estadoBD(e.body.id)).toBe('fallido');
+
+      // Ya entregado, un nuevo apagar sí crea otro comando.
+      expect((await pendiente(2, key2)).body.comando.id).toBe(a1.body.id);
+      const a4 = await apagar();
+      expect(a4.body.id).not.toBe(a1.body.id);
     });
   });
 
@@ -338,7 +399,32 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       const n = await encender({ dispositivo_id: 2, duracion_seg: 2 });
       expect(n.status).toBe(201);
       expect(await estadoBD(c.body.id)).toBe('fallido');
-      expect((await confirmar(c.body.id, true, key2)).status).toBe(400);
+
+      // El ack tardío (p. ej. tras perder el Wi-Fi) se responde 2xx y se registra lo que reporta el ESP32.
+      const tarde = await confirmar(c.body.id, true, key2);
+      expect(tarde.status).toBe(200);
+      expect(tarde.body.estado).toBe('confirmado');
+      expect(tarde.body.confirmado_en).toBeTruthy();
+      const antes = await filaBD(c.body.id);
+      const otra = await confirmar(c.body.id, false, key2);
+      expect(otra.status).toBe(200);
+      expect(await filaBD(c.body.id)).toEqual(antes);
+      expect((await estado()).estado).toBe('apagado');
+    });
+
+    it('un ack tardío ejecutado:false de un enviado caducado queda fallido con confirmado_en', async () => {
+      const c = await encender({ dispositivo_id: 2, duracion_seg: 2 });
+      await pendiente(2, key2);
+      await bd.query(`UPDATE comando_actuador SET editado_en = now() - interval '121 seconds' WHERE id = $1`, [
+        c.body.id,
+      ]);
+      await estado(); // dispara la caducidad
+      expect(await filaBD(c.body.id)).toMatchObject({ estado: 'fallido', confirmado_en: null });
+      const r = await confirmar(c.body.id, false, key2);
+      expect(r.status).toBe(200);
+      expect(r.body.estado).toBe('fallido');
+      expect(r.body.confirmado_en).toBeTruthy();
+      expect((await confirmar(c.body.id, false, key3)).status).toBe(401); // clave ajena sigue rechazada
     });
   });
 });
