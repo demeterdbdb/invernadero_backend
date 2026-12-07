@@ -1,20 +1,39 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import type { UsuarioSesion } from '../common/usuario-actual.decorator.js';
 import { DispositivosService } from '../dispositivos/dispositivos.service.js';
 import { CrearComandoDto } from './dto/crear-comando.dto.js';
 import { Actuador, EstadoActuador, TIPOS_RIEGO } from './entities/actuador.entity.js';
 import { AccionComando, ComandoActuador, EstadoComando, OrigenComando } from './entities/comando.entity.js';
 
+// Un "encender" que el ESP32 no recogió en este tiempo ya no se entrega (se marca fallido):
+// evita que la bomba arranque minutos u horas después, p. ej. al reconectarse. El ESP32 consulta cada 3 s.
+export const CADUCIDAD_ENCENDER_SEG = 60;
+// Un comando entregado ('enviado') sin confirmación en este tiempo se marca fallido para no bloquear.
+export const CADUCIDAD_ENVIADO_SEG = 120;
+// Holgura del estado lógico "encendido" tras confirmar un pulso.
+const MARGEN_PULSO_SEG = 3;
+// 5 s = pulso máximo del firmware V3.3 (MAX_PULSO_MS). Tope absoluto configurable: 30 s.
+const DURACION_MAX_POR_DEFECTO = 5;
+const DURACION_MAX_TOPE = 30;
+
 @Injectable()
 export class RiegoService {
+  private readonly logger = new Logger(RiegoService.name);
+  // Se expone en GET /riego/estado para que la interfaz no ofrezca duraciones que el ESP32 rechazaría.
+  private readonly duracionMaxSeg: number;
+
   constructor(
     private readonly dataSource: DataSource,
     @InjectRepository(Actuador) private readonly actuadores: Repository<Actuador>,
     @InjectRepository(ComandoActuador) private readonly comandos: Repository<ComandoActuador>,
     private readonly dispositivos: DispositivosService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.duracionMaxSeg = this.leerDuracionMax(config.get<string>('RIEGO_DURACION_MAX_SEG'));
+  }
 
   async crearComando(
     accion: AccionComando,
@@ -25,10 +44,41 @@ export class RiegoService {
     if (accion === AccionComando.APAGAR && dto.duracion_seg) {
       throw new BadRequestException('duracion_seg solo aplica al encender');
     }
+    if (accion === AccionComando.ENCENDER) {
+      // El firmware V3.3 no tiene modo manual: solo ejecuta pulsos con duración.
+      if (dto.duracion_seg === undefined || dto.duracion_seg === null) {
+        throw new BadRequestException(
+          `Para encender indica duracion_seg (de 1 a ${this.duracionMaxSeg} s): ` +
+            'el ESP32 solo ejecuta pulsos con duración',
+        );
+      }
+      if (dto.duracion_seg > this.duracionMaxSeg) {
+        throw new BadRequestException(`La duración máxima del riego es de ${this.duracionMaxSeg} s`);
+      }
+    }
     await this.dispositivos.buscarEntidad(dto.dispositivo_id);
     const bomba = await this.bombaDe(dto.dispositivo_id);
 
     const comando = await this.dataSource.transaction(async (m) => {
+      // Bloquea la fila del actuador: serializa los comandos de una misma bomba.
+      await m.findOne(Actuador, { where: { id: bomba.id }, lock: { mode: 'pessimistic_write' } });
+      await this.caducar(m, bomba.id);
+
+      if (accion === AccionComando.ENCENDER) {
+        const enCurso = await m.exists(ComandoActuador, {
+          where: {
+            actuadorId: bomba.id,
+            accion: AccionComando.ENCENDER,
+            estado: In([EstadoComando.PENDIENTE, EstadoComando.ENVIADO]),
+            eliminado: false,
+          },
+        });
+        if (enCurso) {
+          throw new ConflictException(
+            'Ya hay un riego en curso o por entregar para esta bomba; espera a que termine',
+          );
+        }
+      }
       if (accion === AccionComando.APAGAR) {
         // Un "apagar" anula los "encender" que el ESP32 aún no recogió.
         // La BD no tiene estado 'cancelado', así que se marcan como 'fallido'.
@@ -56,6 +106,7 @@ export class RiegoService {
 
   async obtenerEstado(dispositivoId: number) {
     const bomba = await this.bombaDe(dispositivoId);
+    await this.caducar(this.dataSource.manager, bomba.id);
     const ultimo = await this.comandos.findOne({
       where: { actuadorId: bomba.id, eliminado: false },
       order: { creadoEn: 'DESC', id: 'DESC' },
@@ -67,13 +118,16 @@ export class RiegoService {
       dispositivo_id: dispositivoId,
       actuador_id: bomba.id,
       nombre: bomba.nombre,
-      estado: bomba.estado,
+      estado: await this.estadoLogico(bomba.id),
+      duracion_max_seg: this.duracionMaxSeg,
+      caducidad_seg: CADUCIDAD_ENCENDER_SEG,
       comandos_pendientes: pendientes,
       ultimo_comando: ultimo ? this.aRespuesta(ultimo, dispositivoId) : null,
     };
   }
 
   async obtenerHistorial(dispositivoId?: number, limite = 50) {
+    await this.caducar(this.dataSource.manager);
     const qb = this.comandos
       .createQueryBuilder('c')
       .innerJoinAndSelect('c.actuador', 'a')
@@ -93,6 +147,8 @@ export class RiegoService {
     const dispositivo = await this.dispositivos.autenticarDispositivo(dispositivoId, apiKey);
     await this.dispositivos.registrarConexion(dispositivo.id);
     const bomba = await this.bombaDe(dispositivo.id);
+    // Antes de elegir qué entregar: un "encender" viejo nunca debe llegar al ESP32.
+    await this.caducar(this.dataSource.manager, bomba.id);
 
     const comando = await this.comandos.findOne({
       where: { actuadorId: bomba.id, estado: EstadoComando.PENDIENTE, eliminado: false },
@@ -111,7 +167,9 @@ export class RiegoService {
     return {
       hay_comando: true,
       intervalo_seg: dispositivo.intervaloSeg,
-      comando: this.aRespuesta(comando, dispositivo.id),
+      // El firmware V3.3 compara la acción con strcmp: solo acepta "ENCENDER"/"APAGAR" en mayúsculas.
+      // Solo esta respuesta (la del ESP32) va en mayúsculas; la web sigue recibiendo minúsculas.
+      comando: { ...this.aRespuesta(comando, dispositivo.id), accion: comando.accion.toUpperCase() },
     };
   }
 
@@ -156,6 +214,60 @@ export class RiegoService {
     comando.estado = nuevoEstado;
     comando.confirmadoEn = ahora;
     return this.aRespuesta(comando, dispositivoId);
+  }
+
+  // La BD no tiene estado 'caducado' ni 'cancelado': se marcan como 'fallido'.
+  // - "encender" pendiente con más de CADUCIDAD_ENCENDER_SEG desde que se creó.
+  // - cualquier comando 'enviado' sin confirmar tras CADUCIDAD_ENVIADO_SEG desde que se entregó.
+  private async caducar(m: EntityManager, actuadorId?: number): Promise<void> {
+    const qb = m
+      .createQueryBuilder()
+      .update(ComandoActuador)
+      .set({ estado: EstadoComando.FALLIDO, editadoEn: () => 'now()' })
+      .where(
+        `eliminado = false AND (
+          (estado = :pendiente AND accion = :encender AND creado_en < now() - make_interval(secs => :cadEncender))
+          OR (estado = :enviado AND COALESCE(editado_en, creado_en) < now() - make_interval(secs => :cadEnviado)))`,
+        {
+          pendiente: EstadoComando.PENDIENTE,
+          enviado: EstadoComando.ENVIADO,
+          encender: AccionComando.ENCENDER,
+          cadEncender: CADUCIDAD_ENCENDER_SEG,
+          cadEnviado: CADUCIDAD_ENVIADO_SEG,
+        },
+      );
+    if (actuadorId !== undefined) qb.andWhere('actuador_id = :actuadorId', { actuadorId });
+    await qb.execute();
+  }
+
+  // Estado lógico (no hay realimentación física): "encendido" solo mientras la ventana del último
+  // "encender" confirmado sigue abierta y no hay un "apagar" confirmado después.
+  private async estadoLogico(actuadorId: number): Promise<EstadoActuador> {
+    const c = await this.comandos.findOne({
+      where: { actuadorId, estado: EstadoComando.CONFIRMADO, confirmadoEn: Not(IsNull()), eliminado: false },
+      order: { confirmadoEn: 'DESC', id: 'DESC' },
+    });
+    const abierta =
+      c?.accion === AccionComando.ENCENDER &&
+      c.duracionSeg !== null &&
+      Date.now() < c.confirmadoEn!.getTime() + (c.duracionSeg + MARGEN_PULSO_SEG) * 1000;
+    return abierta ? EstadoActuador.ENCENDIDO : EstadoActuador.APAGADO;
+  }
+
+  private leerDuracionMax(valor: string | undefined): number {
+    if (valor === undefined || valor.trim() === '') return DURACION_MAX_POR_DEFECTO;
+    const n = Number(valor);
+    if (!Number.isFinite(n)) {
+      this.logger.warn(`RIEGO_DURACION_MAX_SEG='${valor}' no es un número; se usa ${DURACION_MAX_POR_DEFECTO} s`);
+      return DURACION_MAX_POR_DEFECTO;
+    }
+    const ajustado = Math.min(DURACION_MAX_TOPE, Math.max(1, Math.trunc(n)));
+    if (ajustado !== n) {
+      this.logger.warn(
+        `RIEGO_DURACION_MAX_SEG=${valor} fuera de 1..${DURACION_MAX_TOPE} o no entero; se usa ${ajustado} s`,
+      );
+    }
+    return ajustado;
   }
 
   private async bombaDe(dispositivoId: number): Promise<Actuador> {
