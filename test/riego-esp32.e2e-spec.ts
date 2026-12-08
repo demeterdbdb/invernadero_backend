@@ -400,30 +400,27 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       expect(n.status).toBe(201);
       expect(await estadoBD(c.body.id)).toBe('fallido');
 
-      // El ack tardío (p. ej. tras perder el Wi-Fi) se responde 2xx y se registra lo que reporta el ESP32.
+      // El ack tardío (p. ej. tras perder el Wi-Fi) se responde 2xx para liberar el diario del ESP32,
+      // pero no cambia el comando: sigue fallido.
+      const antes = await filaBD(c.body.id);
       const tarde = await confirmar(c.body.id, true, key2);
       expect(tarde.status).toBe(200);
-      expect(tarde.body.estado).toBe('confirmado');
-      expect(tarde.body.confirmado_en).toBeTruthy();
-      const antes = await filaBD(c.body.id);
+      expect(tarde.body.estado).toBe('fallido');
+      expect(await filaBD(c.body.id)).toEqual(antes);
       const otra = await confirmar(c.body.id, false, key2);
       expect(otra.status).toBe(200);
       expect(await filaBD(c.body.id)).toEqual(antes);
       expect((await estado()).estado).toBe('apagado');
     });
 
-    it('un ack tardío ejecutado:false de un enviado caducado queda fallido con confirmado_en', async () => {
+    it('un ack ejecutado:true de un ENCENDER anulado antes de entregarse no lo marca como completado', async () => {
       const c = await encender({ dispositivo_id: 2, duracion_seg: 2 });
-      await pendiente(2, key2);
-      await bd.query(`UPDATE comando_actuador SET editado_en = now() - interval '121 seconds' WHERE id = $1`, [
-        c.body.id,
-      ]);
-      await estado(); // dispara la caducidad
+      expect((await apagar()).status).toBe(201); // anula el ENCENDER pendiente
       expect(await filaBD(c.body.id)).toMatchObject({ estado: 'fallido', confirmado_en: null });
-      const r = await confirmar(c.body.id, false, key2);
+      const r = await confirmar(c.body.id, true, key2);
       expect(r.status).toBe(200);
       expect(r.body.estado).toBe('fallido');
-      expect(r.body.confirmado_en).toBeTruthy();
+      expect(await filaBD(c.body.id)).toMatchObject({ estado: 'fallido', confirmado_en: null });
       expect((await confirmar(c.body.id, false, key3)).status).toBe(401); // clave ajena sigue rechazada
     });
   });

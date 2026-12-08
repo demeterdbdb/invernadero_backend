@@ -203,8 +203,9 @@ export class RiegoService {
 
     // Idempotente: el firmware reintenta el PATCH hasta recibir 2xx y no libera ese hueco de su diario
     // (16, en NVS) hasta entonces. Un comando ya final se responde 200 sin cambios. Solo se registra
-    // el resultado si está 'enviado' o si caducó en 'enviado' sin confirmación (fallido sin
-    // confirmado_en): la confirmación tardía es la verdad que reporta el ESP32.
+    // el resultado si está 'enviado'. shortcut: un ack que llega después de que el comando caducó
+    // (fallido) no se registra, porque 'fallido' no distingue "caducó tras entregarse" de "se anuló
+    // sin entregarse"; si hace falta, añadir una columna enviado_en.
     const ahora = new Date();
     await this.dataSource.transaction(async (m) => {
       const r = await m
@@ -215,9 +216,9 @@ export class RiegoService {
           confirmadoEn: ahora,
           editadoEn: ahora,
         })
-        .where('id = :id AND confirmado_en IS NULL AND estado IN (:...estados)', {
+        .where('id = :id AND confirmado_en IS NULL AND estado = :enviado', {
           id: comando.id,
-          estados: [EstadoComando.ENVIADO, EstadoComando.FALLIDO],
+          enviado: EstadoComando.ENVIADO,
         })
         .execute();
       // Tras cualquier confirmación la bomba está apagada: un "encender" se confirma (true o false)
