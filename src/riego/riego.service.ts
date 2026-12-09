@@ -11,12 +11,13 @@ import { AccionComando, ComandoActuador, EstadoComando, OrigenComando } from './
 // Un "encender" que el ESP32 no recogió en este tiempo ya no se entrega (se marca fallido):
 // evita que la bomba arranque minutos u horas después, p. ej. al reconectarse. El ESP32 consulta cada 3 s.
 export const CADUCIDAD_ENCENDER_SEG = 60;
+// 120 s = pulso máximo del firmware V3.4.4 (corte local por esp_timer): rechaza cualquier duración mayor.
+// RIEGO_DURACION_MAX_SEG solo puede bajarlo (1..120).
+const DURACION_MAX_POR_DEFECTO = 120;
+const DURACION_MAX_TOPE = 120;
 // Un comando entregado ('enviado') sin confirmación en este tiempo se marca fallido para no bloquear.
-export const CADUCIDAD_ENVIADO_SEG = 120;
-// 5 s = pulso máximo del firmware V3.3/V3.3.2 (MAX_PULSO_MS): rechaza cualquier duración mayor.
-// RIEGO_DURACION_MAX_SEG solo puede bajarlo (1..5).
-const DURACION_MAX_POR_DEFECTO = 5;
-const DURACION_MAX_TOPE = 5;
+// El ESP32 confirma un "encender" al terminar el pulso: cabe el pulso más largo más un margen de red.
+export const CADUCIDAD_ENVIADO_SEG = DURACION_MAX_TOPE + 60;
 
 @Injectable()
 export class RiegoService {
@@ -129,7 +130,7 @@ export class RiegoService {
       dispositivo_id: dispositivoId,
       actuador_id: bomba.id,
       nombre: bomba.nombre,
-      // Sin realimentación física. El firmware V3.3.x confirma un "encender" al TERMINAR el pulso
+      // Sin realimentación física. El firmware V3.4.4 confirma un "encender" al TERMINAR el pulso
       // (la bomba ya está apagada) y toda confirmación deja la fila en 'apagado'. Solo mientras el
       // último "encender" está 'enviado' (ultimo_comando) puede haber un pulso de ≤ duracion_max_seg.
       estado: bomba.estado,

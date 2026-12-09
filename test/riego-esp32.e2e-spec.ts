@@ -70,7 +70,7 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
   const estadoBomba = async () => (await bd.query('SELECT estado FROM actuador WHERE id = 1'))[0].estado;
 
   beforeAll(async () => {
-    delete process.env.RIEGO_DURACION_MAX_SEG; // se prueba el valor por defecto (5)
+    delete process.env.RIEGO_DURACION_MAX_SEG; // se prueba el valor por defecto (120)
     Object.assign(process.env, {
       DATABASE_URL: URL_BD,
       DB_SSL: 'false',
@@ -151,8 +151,8 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       expect(r.body.hay_comando).toBe(false);
     });
 
-    it('/riego/estado publica duracion_max_seg=5 y caducidad_seg=60', async () => {
-      expect(await estado()).toMatchObject({ estado: 'apagado', duracion_max_seg: 5, caducidad_seg: 60 });
+    it('/riego/estado publica duracion_max_seg=120 y caducidad_seg=60', async () => {
+      expect(await estado()).toMatchObject({ estado: 'apagado', duracion_max_seg: 120, caducidad_seg: 60 });
     });
   });
 
@@ -167,11 +167,11 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       expect(r.body.message).toMatch(/duracion_seg/);
     });
 
-    it('duración mayor al máximo (5 s) → 400; 0 → 400', async () => {
-      const r = await encender({ dispositivo_id: 2, duracion_seg: 6 });
+    it('duración mayor al máximo (120 s) → 400; 0 → 400', async () => {
+      const r = await encender({ dispositivo_id: 2, duracion_seg: 121 });
       expect(r.status).toBe(400);
-      expect(r.body.message).toMatch(/máxima del riego es de 5 s/);
-      expect((await encender({ dispositivo_id: 2, duracion_seg: 60 })).status).toBe(400);
+      expect(r.body.message).toMatch(/máxima del riego es de 120 s/);
+      expect((await encender({ dispositivo_id: 2, duracion_seg: 600 })).status).toBe(400);
       expect((await encender({ dispositivo_id: 2, duracion_seg: 0 })).status).toBe(400);
       expect(Number((await bd.query('SELECT count(*) FROM comando_actuador'))[0].count)).toBe(0);
     });
@@ -389,11 +389,11 @@ describe.skipIf(!esLocal)('Riego ESP32 V3.3 ↔ backend (BD local)', () => {
       expect(r.body.comando).toMatchObject({ id: c.body.id, accion: 'ENCENDER' });
     });
 
-    it('un enviado sin confirmar por más de 120 s pasa a fallido y deja de bloquear', async () => {
+    it('un enviado sin confirmar por más de 180 s pasa a fallido y deja de bloquear', async () => {
       const c = await encender({ dispositivo_id: 2, duracion_seg: 2 });
       await pendiente(2, key2);
       expect((await encender({ dispositivo_id: 2, duracion_seg: 2 })).status).toBe(409);
-      await bd.query(`UPDATE comando_actuador SET editado_en = now() - interval '121 seconds' WHERE id = $1`, [
+      await bd.query(`UPDATE comando_actuador SET editado_en = now() - interval '181 seconds' WHERE id = $1`, [
         c.body.id,
       ]);
       const n = await encender({ dispositivo_id: 2, duracion_seg: 2 });
